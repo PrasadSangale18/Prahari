@@ -13,6 +13,8 @@
   [![PWA](https://img.shields.io/badge/PWA_Ready-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)](https://web.dev/progressive-web-apps/)
 </div>
 
+### 🔴 **[Live Prototype Available Here: aiprahari.vercel.app](https://aiprahari.vercel.app/)**
+
 <hr/>
 
 ## 🚨 The Challenge (SIH-26165)
@@ -76,6 +78,29 @@ graph TD
 
 ---
 
+
+
+
+## 🎯 Core Value Pillars
+1. **Early Detection:** Identify SIF precursors *before* severe incidents occur.
+2. **Better Focus:** Prioritize high-risk sites, activities, and hazards over routine observations.
+3. **Life-Saving Rules:** Auto-map reports to IOGP LSRs for targeted intervention.
+4. **Safer Workforce:** Reduce risk, prevent harm, and save lives.
+
+## 📐 SIH Recommended Architecture Compliance
+
+Prahari perfectly aligns with the SIH recommended architecture guidelines:
+1. **Meter/Sensor/Data Layer:** Ingests unstructured UA/UC/Near-Miss reports from field personnel via CSV or manual entry.
+2. **Forecasting/Optimization (NLP):** Uses Gemini AI to parse semantic meaning, flag SIF-potentials, and map to IOGP Life-Saving Rules.
+3. **Control Recommendations:** Automatically surfaces immediate corrective actions (e.g., "Implement LOTO", "Establish Barricade").
+4. **Dashboard/Alerts:** Provides a real-time risk density dashboard ranking sites/activities, not just volume.
+5. **Observability:** Transparent pipeline (Input Health -> Processing Status -> Output Confidence) allowing human-in-the-loop review.
+
+
+## 🎥 Demo Videos
+* **Animated Concept Video:** [Watch on YouTube](https://youtu.be/S5ZvzT0t47o)
+* **Technical Walkthrough:** [Watch on YouTube](https://youtu.be/Q1iHsdnQfbs)
+
 ## 🚀 Quick Start Guide
 
 Run the full Prahari Enterprise platform locally in seconds.
@@ -113,7 +138,7 @@ Run the full Prahari Enterprise platform locally in seconds.
 
 ## 🤝 Contributing & Team
 
-This platform is actively developed by **Team Comlab** for the Smart India Hackathon. 
+This platform is actively developed by **Team Code Geass (Team ID: COMP_5)** for the Smart India Hackathon. 
 
 Please see our [\`CONTRIBUTING.md\`](CONTRIBUTING.md) for details on our code of conduct, and the process for submitting Pull Requests. Check out the `.github/ISSUE_TEMPLATE` folder to see our standard bug reporting structures.
 

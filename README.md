@@ -113,7 +113,7 @@ Run the full Prahari Enterprise platform locally in seconds.
 
 1. **Clone the Repository**
    \`\`\`bash
-   git clone https://github.com/YourUsername/prahari.git
+   git clone https://github.com/prasadsangale18/prahari.git
    cd prahari
    \`\`\`
 

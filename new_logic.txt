@@ -1,0 +1,195 @@
+  async analyzeReport(rawText: string): Promise<AIAnalysisResult> {
+    await delay(2800);
+
+    if (rawText.trim().length < 20) {
+      throw new Error("Input text is too short or lacks sufficient semantic context for reliable SIF NLP inference.");
+    }
+    
+    if (!rawText.includes(' ') && rawText.length > 10) {
+      throw new Error("Input appears to be malformed or non-linguistic data. Unable to parse tokens.");
+    }
+    
+    const hasContext = /(work|permit|safe|hazard|check|test|found|saw|observed|did|was|were|operator|crew|pump|valve|pipe|tank|line|site|area|job|task|fire|flame|gas|h2s|toxic|spill|leak|drop|fall)/i.test(rawText);
+    if (!hasContext && rawText.trim().split(/\s+/).length < 5) {
+        throw new Error("Safety-NLP requires more contextual information. Please describe the activity, hazard, or condition clearly.");
+    }
+
+    const lower = rawText.toLowerCase();
+
+    let rule: IOGPLifeSavingRule = 'Work Authorization';
+    let activity = 'General Field Maintenance';
+    let location = 'Central Processing Facility - Bay 2';
+    let barrier = 'PPE Failure';
+    let isSif = false;
+    let confidence = 0.88;
+    const indicators: string[] = [];
+
+    const isSafe = lower.includes('routine') || lower.includes('green zone') || lower.includes('safe') || lower.includes('secured') || lower.includes('confirm') || lower.includes('verified') || lower.includes('compliance') || lower.includes('without any unsafe');
+    const isNearMiss = lower.includes('miss') || lower.includes('nearly') || lower.includes('avoided');
+    
+    if (isSafe && !lower.includes('without gas') && !lower.includes('missing')) {
+      rule = 'No SIF Life-Saving Rule Triggered' as any;
+      activity = 'Routine Safety Inspection';
+      location = 'General Sector 4 Area';
+      barrier = 'None (Safe Act)';
+      isSif = false;
+      confidence = 0.98;
+      
+      if (lower.includes('permit') || lower.includes('authorization')) indicators.push('Work authorization verified');
+      if (lower.includes('isolat') || lower.includes('loto') || lower.includes('energy')) indicators.push('Energy isolation verified');
+      if (lower.includes('barricade')) indicators.push('Barricading in place');
+      if (lower.includes('ppe')) indicators.push('PPE compliance');
+      indicators.push('No SIF precursor detected');
+      
+    } else if (lower.includes('confined') || lower.includes('tank') || lower.includes('vessel') || lower.includes('manhole') || lower.includes('cellar') || lower.includes('h2s') || lower.includes('toxic') || lower.includes('gas') || lower.includes('fume')) {
+      rule = 'Confined Space';
+      activity = 'Confined-space entry';
+      location = lower.includes('tank') ? 'Tank Farm - Unit 4' : 'Vessel Sludge Sump';
+      barrier = lower.includes('gas') ? 'Gas testing not performed' : 'Inadequate Ventilation';
+      isSif = true;
+      confidence = 0.94;
+      indicators.push('Confined-space entry hazard');
+      if (lower.includes('gas') || lower.includes('air') || lower.includes('test')) {
+        indicators.push('No atmospheric gas testing');
+      }
+      if (lower.includes('standby') || lower.includes('sentry') || lower.includes('alone')) {
+        indicators.push('Missing designated standby person');
+      }
+      indicators.push('Oxygen deficiency / toxic gas accumulation risk');
+      
+    } else if (lower.includes('loto') || lower.includes('lock') || lower.includes('isolate') || lower.includes('electrical') || lower.includes('voltage') || lower.includes('breaker') || lower.includes('pressure') || lower.includes('unbolted')) {
+      rule = 'Energy Isolation (LOTO)';
+      activity = lower.includes('breaker') || lower.includes('voltage') ? 'Transformer substation racking' : 'Centrifugal pump overhaul';
+      location = 'High-Voltage Switchgear Room';
+      barrier = 'LOTO Not Applied';
+      isSif = true;
+      confidence = 0.96;
+      indicators.push('High-energy mechanical or electrical source');
+      indicators.push('Lockout / Tagout hasp not secured');
+      indicators.push('Absence of verified zero-energy state');
+      indicators.push('Hazardous kinetic/pressure release precursor');
+      
+    } else if (lower.includes('weld') || lower.includes('hot work') || lower.includes('torch') || lower.includes('grind') || lower.includes('spark') || lower.includes('flame') || lower.includes('fire') || lower.includes('burn') || lower.includes('smoke')) {
+      rule = 'Hot Work';
+      activity = 'Pipe welding';
+      location = 'Crude Distillation Column C-101';
+      barrier = 'No Fire Watch';
+      isSif = true;
+      confidence = 0.92;
+      indicators.push('Open spark generation in hydrocarbon zone');
+      indicators.push('Lack of continuous dedicated Fire Watch');
+      indicators.push('Combustible vapor ignition threat');
+      
+    } else if (lower.includes('drop') || lower.includes('fall') || lower.includes('lift') || lower.includes('crane') || lower.includes('sling') || lower.includes('rigging') || lower.includes('hoist') || lower.includes('suspended')) {
+      if (lower.includes('lift') || lower.includes('crane') || lower.includes('sling') || lower.includes('rigging') || lower.includes('hoist')) {
+         rule = 'Safe Mechanical Lifting';
+         activity = 'Heavy crane lift';
+         location = 'Drilling Rig Floor #4';
+         barrier = 'Uncertified Rigging';
+         isSif = true;
+         confidence = 0.93;
+         indicators.push('Heavy suspended load');
+         indicators.push('Personnel positioning in drop zone');
+         indicators.push('Damaged or uninspected lifting tackle');
+      } else {
+         rule = 'Line of Fire';
+         activity = 'Overhead work / Dropped Object';
+         location = 'Production Deck';
+         barrier = 'Missing Guardrail';
+         isSif = true;
+         confidence = 0.91;
+         indicators.push('Dropped object hazard');
+      }
+      
+      if (isNearMiss) {
+         isSif = false;
+         confidence = 0.89;
+         barrier = 'None (Safe Act)';
+         indicators.push('Near miss event - no injury occurred');
+      }
+      
+    } else if (lower.includes('height') || lower.includes('scaffold') || lower.includes('ladder') || lower.includes('guardrail')) {
+      rule = 'Working at Height';
+      activity = 'Scaffolding erection on column';
+      location = 'Derrick Mast Platform Level 3';
+      barrier = 'Missing Guardrail';
+      isSif = true;
+      confidence = 0.91;
+      indicators.push('Elevated working surface without perimeter protection');
+      indicators.push('Fall arrest lanyard not anchored');
+      indicators.push('Dropped object hazard to ground crew');
+      
+    } else if (lower.includes('bypass') || lower.includes('jumper') || lower.includes('interlock') || lower.includes('override') || lower.includes('defeat')) {
+      rule = 'Bypass Safety Controls';
+      activity = 'Separator maintenance';
+      location = 'Process Safety Instrument Rack';
+      barrier = 'Bypass Interlock';
+      isSif = true;
+      confidence = 0.95;
+      indicators.push('Safety critical device override (SIS)');
+      indicators.push('Interlock jumpered without MOC authorization');
+      indicators.push('Emergency shutdown barrier compromised');
+      
+    } else if (lower.includes('drive') || lower.includes('truck') || lower.includes('vehicle') || lower.includes('speed') || lower.includes('road')) {
+      rule = 'Driving';
+      activity = 'Heavy vehicle transport on lease road';
+      location = 'Field Incline Access Road';
+      barrier = 'PPE Failure';
+      isSif = lower.includes('speed') || lower.includes('incline') || lower.includes('seatbelt');
+      confidence = 0.89;
+      indicators.push('Mobile heavy equipment movement');
+      if (lower.includes('seatbelt')) indicators.push('Seatbelt restraint not fastened');
+      if (lower.includes('speed')) indicators.push('Excessive speed on unpaved terrain');
+      
+    } else if (lower.includes('bina') || lower.includes('gira') || lower.includes('nhi') || lower.includes('ke') || lower.includes('hai')) {
+      rule = 'Work Authorization';
+      activity = 'General manual labor (Hinglish Report)';
+      location = 'Field Operations';
+      barrier = lower.includes('helmet') || lower.includes('ppe') ? 'PPE Failure' : 'LOTO Not Applied';
+      isSif = lower.includes('pipe') || lower.includes('gira') || lower.includes('height');
+      confidence = 0.86;
+      indicators.push('Unstructured multi-lingual reporting (Hinglish)');
+      indicators.push(isSif ? 'Potential dropped object or severe hazard' : 'General non-compliance');
+    } else {
+      rule = 'Work Authorization';
+      activity = rawText.split(' ').slice(0, 4).join(' ') + '...';
+      location = lower.includes('delhi') ? 'Delhi Regional Hub' : 'Field Maintenance Bay';
+      barrier = 'Expired Permit';
+      isSif = false;
+      confidence = 0.82;
+      indicators.push('Procedural permit discrepancy');
+      indicators.push('Low immediate kinetic hazard');
+    }
+
+    const isSafeAct = barrier === 'None (Safe Act)';
+
+    const explanation = isSif
+      ? `The report contains multiple indicators associated with serious injury/fatality potential, including high-energy hazards, missing critical control barriers (${barrier}), and violation of IOGP standard for ${rule}.`
+      : isSafeAct 
+        ? `The observation describes a fully compliant, routine operation or a near-miss with controls functioning. No SIF precursors detected.`
+        : `The observation describes a low-energy or administrative non-conformance without direct SIF precursors. Primary risk is controlled by secondary barriers.`;
+
+    const recommendedIntervention = isSif
+      ? `Immediately invoke Stop Work Authority (SWA). Verify physical control integrity, perform zero-energy atmospheric validation, and enforce strict compliance with ${rule} before resumption.`
+      : isSafeAct
+        ? `Acknowledge positive safety behavior. Log the proactive inspection for safety culture metrics and trend analysis.`
+        : `Record observation in behavioral safety log. Conduct toolbox talk with work party regarding adherence to standard operating procedures.`;
+
+    const decisionLog: string[] = [
+      '[SYS] Ingesting unstructured safety report...',
+      '[NLP] Tokenizing text and extracting entity relationships...'
+    ];
+
+    if (isSif) {
+      decisionLog.push(`[AI] Detected fatal-potential hazard indicator associated with ${rule}.`);
+      decisionLog.push(`[AI] Identified barrier failure: ${barrier}.`);
+      decisionLog.push(`[AI] Context analysis indicates ${Math.round(confidence * 100)}% confidence for SIF potential.`);
+    } else if (isSafeAct) {
+      decisionLog.push(`[AI] Confirmed presence of positive safety controls.`);
+      decisionLog.push(`[AI] No critical barrier failures or SIF precursors detected.`);
+      decisionLog.push(`[AI] Context analysis indicates ${Math.round(confidence * 100)}% confidence of safe act.`);
+    } else {
+      decisionLog.push(`[AI] Detected minor non-conformance without high-energy SIF precursor.`);
+      decisionLog.push(`[AI] Associated with administrative or secondary barrier: ${barrier}.`);
+      decisionLog.push(`[AI] Context analysis indicates ${Math.round(confidence * 100)}% confidence of non-SIF event.`);
+    }

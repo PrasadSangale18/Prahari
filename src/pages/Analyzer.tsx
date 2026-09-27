@@ -1,0 +1,526 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { Play, AlertTriangle, ShieldCheck, Clock, Sparkles, Mic, Image as ImageIcon, X, Languages, FileText, CheckCircle2, BrainCircuit } from 'lucide-react';
+import { PageHeader } from '../components/common/PageHeader';
+import { mockSites } from '../data/mockSites';
+import { mockReports } from '../data/mockReports';
+import { api } from '../services/api';
+import { useSafety } from '../context/SafetyContext';
+
+export const Analyzer: React.FC = () => {
+  const { addToast } = useSafety();
+  
+  const [site, setSite] = useState(mockSites[0].name);
+  const [date, setDate] = useState('');
+  const [time, setTime] = useState('');
+  const [useCurrentTime, setUseCurrentTime] = useState(false);
+  const [zone, setZone] = useState('');
+  const [activity, setActivity] = useState('');
+  const [reportText, setReportText] = useState(() => localStorage.getItem('prahari_draft_report') || '');
+
+  // Auto-save draft to localStorage (UX Rule G12)
+  useEffect(() => {
+    const saveDraft = setTimeout(() => {
+      localStorage.setItem('prahari_draft_report', reportText);
+    }, 500);
+    return () => clearTimeout(saveDraft);
+  }, [reportText]);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isRecording, setIsRecording] = useState(false);
+  
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [result, setResult] = useState<any>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleUseCurrentTime = (checked: boolean) => {
+    setUseCurrentTime(checked);
+    if (checked) {
+      const now = new Date();
+      const istTime = new Date(now.getTime() + (330 * 60000));
+      setDate(istTime.toISOString().split('T')[0]);
+      setTime(istTime.toISOString().split('T')[1].slice(0, 5));
+    } else {
+      setDate('');
+      setTime('');
+    }
+  };
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const toggleRecording = () => {
+    if (isRecording) {
+      setIsRecording(false);
+      return;
+    }
+
+    // @ts-ignore
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Your browser does not support Voice-to-Text reporting.");
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US'; // or 'hi-IN' for Hindi/Hinglish
+    recognition.interimResults = false;
+    
+    recognition.onstart = () => {
+      setIsRecording(true);
+      addToast("Voice Recording", "Microphone access requested for Voice-to-Text.", "info");
+    };
+    recognition.onresult = (event: any) => {
+      const transcript = event.results[0][0].transcript;
+      setReportText(prev => prev ? prev + ' ' + transcript : transcript);
+    };
+    recognition.onerror = (e: any) => {
+      console.error(e);
+      setIsRecording(false);
+    };
+    recognition.onend = () => setIsRecording(false);
+
+    recognition.start();
+  };
+
+  const runAnalysis = async () => {
+    if (!reportText && !imagePreview) {
+      addToast("Missing Information", "Please enter a report observation before analyzing.", "warning");
+      return;
+    }
+    setIsAnalyzing(true);
+
+    try {
+      // Since we are running in frontend-only prototype mode without the Node backend,
+      // we use the mock API service to simulate the Prahari NLP processing.
+      const mockAnalysis = await api.analyzeReport(reportText || "Visual observation.");
+      setResult(mockAnalysis);
+    } catch (error) {
+      console.error("Error:", error);
+      addToast("Analysis Failed", "Network error. Please try again.", "error");
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  const handleSubmitReport = () => {
+    // Generate a mock report ID
+    const idNum = Math.floor(Math.random() * 1000).toString().padStart(4, '0');
+    const newId = `OIL-HSE-${new Date().getFullYear()}-${idNum}`;
+    
+    // Convert Prahari result format into SafetyReport format
+    const newReport = {
+      id: newId,
+      reportId: newId,
+      date: date || new Date().toISOString().split('T')[0],
+      site: site,
+      location: zone,
+      activity: activity,
+      classification: result.classification,
+      confidence: result.confidence, // convert percentage to decimal
+      lifeSavingRule: result.lifeSavingRule || 'None',
+      barrierFailure: result.barrierFailure || 'None',
+      riskLevel: result.severity,
+      rawText: reportText,
+      indicators: result.indicators,
+      explanation: 'Prahari AI automated SIF assessment.',
+      recommendedIntervention: result.recommendedIntervention,
+      status: 'Open',
+      priority: result.classification === 'SIF-Potential' ? 'P1 - Critical' : 'P3 - Low'
+    };
+
+    // Insert at the beginning of the mock database
+    mockReports.unshift(newReport as any);
+
+    addToast("Report Successfully Submitted", "The incident report and SIF classification have been securely saved to the database.", "success");
+    
+    setReportText('');
+    setResult(null);
+    setImagePreview(null);
+    setActivity('');
+  };
+
+  return (
+    <div className="max-w-7xl mx-auto space-y-6">
+      <PageHeader 
+        title="AI / NLP Classifier" 
+        subtitle="Powered by Prahari Safety-NLP for accurate SIF potential detection in any language."
+      />
+
+      <div className="flex flex-wrap items-center gap-3 text-sm bg-slate-50 dark:bg-[#11161D] p-4 rounded-xl border border-slate-200 dark:border-slate-800">
+        <span className="font-bold text-slate-500 uppercase tracking-widest text-[10px] w-full sm:w-auto mr-2">Demo Scenarios:</span>
+        <button 
+          onClick={() => {
+            setReportText("Contractor was operating the crane near the overhead power lines. The boom came within 2 meters of the live 11kV line. No spotter was present.");
+            setActivity("Heavy Lifting");
+          }}
+          className="flex items-center gap-2 px-3 py-1.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors font-semibold text-xs"
+        >
+          <FileText className="w-3.5 h-3.5" /> High-Risk English
+        </button>
+        <button 
+          onClick={() => {
+            setReportText("Plant operator ne bypass switch on karke machinery ko maintenance ke liye open kar diya. Lockout tagout (LOTO) apply nahi kiya tha. Achanak se motor start ho gayi.");
+            setActivity("Maintenance");
+          }}
+          className="flex items-center gap-2 px-3 py-1.5 rounded bg-pink-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20 hover:bg-pink-500/20 transition-colors font-semibold text-xs"
+        >
+          <Languages className="w-3.5 h-3.5" /> Vernacular / Hinglish
+        </button>
+        <button 
+          onClick={() => {
+            setReportText("A 20kg scaffold tube was dropped from the 3rd platform level and landed on the walkway below. No barricades were in place below the work area.");
+            setActivity("Scaffolding");
+          }}
+          className="flex items-center gap-2 px-3 py-1.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors font-semibold text-xs"
+        >
+          <AlertTriangle className="w-3.5 h-3.5" /> Dropped Object
+        </button>
+        <button 
+          onClick={() => {
+            setReportText("Completed routine visual inspection of fire extinguishers in Sector 4. All tags updated, pins secured, and pressure gauges are in the green zone.");
+            setActivity("Routine Inspection");
+          }}
+          className="flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors font-semibold text-xs"
+        >
+          <ShieldCheck className="w-3.5 h-3.5" /> Routine Safe Act
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        {/* Input Panel */}
+        <div className="bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border rounded-2xl p-6 shadow-sm self-start">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Analyze a new report</h3>
+          
+          <div className="space-y-5">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="site-select" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Site</label>
+                <select 
+                  className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white"
+                  value={site}
+                  onChange={(e) => setSite(e.target.value)}
+                >
+                  {mockSites.map(s => <option key={s.id} value={s.name}>{s.name}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="zone-select" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Zone</label>
+                <select id="zone-select" 
+                    className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white" value={zone}
+                  onChange={(e) => setZone(e.target.value)}
+                >
+                  <option value="">Select zone...</option>
+                  <option value="Processing Area">Processing Area</option>
+                  <option value="Storage Tanks">Storage Tanks</option>
+                  <option value="Loading Bay">Loading Bay</option>
+                  <option value="Drilling Rig">Drilling Rig</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label htmlFor="date-input" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Date</label>
+                <input 
+                  type="date" 
+                  value={date}
+                  onChange={(e) => {
+                    setDate(e.target.value);
+                    setUseCurrentTime(false);
+                  }}
+                  disabled={useCurrentTime}
+                  className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white disabled:opacity-50"
+                />
+              </div>
+              <div>
+                <label htmlFor="time-input" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Time</label>
+                <input 
+                  type="time" 
+                  value={time}
+                  onChange={(e) => {
+                    setTime(e.target.value);
+                    setUseCurrentTime(false);
+                  }}
+                  disabled={useCurrentTime}
+                  className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white disabled:opacity-50"
+                />
+              </div>
+            </div>
+
+            <label className="flex items-center gap-2 cursor-pointer">
+              <input 
+                type="checkbox" 
+                checked={useCurrentTime}
+                onChange={(e) => handleUseCurrentTime(e.target.checked)}
+                className="w-4 h-4 text-blue-500 rounded border-slate-300 dark:border-slate-700 focus:ring-blue-500 bg-slate-50 dark:bg-[#0A0F1C]"
+              />
+              <span className="text-sm font-medium text-slate-600 dark:text-slate-400">Use current date & time</span>
+            </label>
+
+            <div>
+              <label htmlFor="activity-input" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Activity</label>
+              <input 
+                type="text"
+                placeholder="e.g., Routine valve maintenance"
+                value={activity}
+                onChange={(e) => setActivity(e.target.value)}
+                className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white"
+              />
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <label htmlFor="report-textarea" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Report Observation</label>
+                <div className="flex gap-2">
+                  <button 
+                    onClick={toggleRecording}
+                    className={`flex items-center gap-1.5 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition-colors ${
+                      isRecording 
+                        ? 'bg-red-500/20 text-red-500 border border-red-500/30' 
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300'
+                    }`}
+                  >
+                    <Mic className="w-3 h-3" />
+                    {isRecording ? 'Listening...' : 'Voice-to-Text'}
+                  </button>
+                  <input 
+                    type="file" 
+                    accept="image/*"
+                    className="hidden" 
+                    ref={fileInputRef}
+                    onChange={handleImageUpload}
+                  />
+                  <button 
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-bold uppercase tracking-wider transition-colors"
+                  >
+                    <ImageIcon className="w-3 h-3" />
+                    Photo Upload
+                  </button>
+                </div>
+              </div>
+              <textarea 
+                rows={5}
+                value={reportText}
+                onChange={(e) => setReportText(e.target.value)}
+                placeholder="Describe what you saw in detail. (English, Hindi, or Hinglish supported)"
+                className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-3 text-sm font-medium text-slate-900 dark:text-white leading-relaxed resize-none focus:ring-2 focus:ring-blue-500/50 outline-none"
+              ></textarea>
+              
+              {imagePreview && (
+                <div className="mt-3 relative inline-block">
+                  <img src={imagePreview} alt="Upload preview" className="h-24 w-auto rounded-lg border border-slate-700 object-cover" />
+                  <button 
+                    onClick={() => setImagePreview(null)}
+                    className="absolute -top-2 -right-2 bg-slate-800 rounded-full p-1 border border-slate-700 hover:bg-slate-700 text-white"
+                  >
+                    <X className="w-3 h-3" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button 
+              onClick={runAnalysis}
+              disabled={isAnalyzing}
+              className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white rounded-xl font-bold tracking-wide shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] active:shadow-inner active:ring-4 active:ring-orange-500/30 transition-all duration-300 flex items-center justify-center gap-2 group relative overflow-hidden"
+            >
+              {/* Magic Shine Sweep */}
+              <div className="absolute top-0 -left-[100%] h-full w-[120%] skew-x-[25deg] bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:left-[100%] transition-all duration-1000 ease-in-out z-0" />
+              
+              <div className="relative z-10 flex items-center gap-2">
+                {isAnalyzing ? (
+                  <div className="w-5 h-5 border-2 border-white/80 border-t-transparent rounded-full animate-spin" />
+                ) : (
+                  <Sparkles className="w-4 h-4 text-orange-100 group-hover:animate-pulse" />
+                )}
+                <span className="tracking-wide">{isAnalyzing ? "Processing with Prahari AI..." : "Run AI Classifier"}</span>
+              </div>
+            </button>
+          </div>
+        </div>
+
+        {/* Results Panel */}
+        <div className="bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border rounded-2xl p-6 shadow-sm flex flex-col h-full">
+          <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-6">Classification Result</h3>
+          
+          {!result && !isAnalyzing && (
+            <div className="flex-1 flex flex-col items-center justify-center text-slate-500">
+              <ShieldCheck className="w-16 h-16 mb-4 opacity-20" />
+              <p>Submit a report to see real-time Prahari AI classification.</p>
+            </div>
+          )}
+
+          {isAnalyzing && (
+            <div className="flex-1 flex flex-col items-center justify-center animate-in fade-in zoom-in-95 duration-300">
+              <div className="w-16 h-16 rounded-2xl bg-purple-500/10 flex items-center justify-center border border-purple-500/20 mb-6 relative">
+                <BrainCircuit className="w-8 h-8 text-purple-500 dark:text-purple-400 animate-pulse" />
+                <div className="absolute inset-0 border-2 border-purple-500/30 rounded-2xl animate-ping opacity-20" />
+              </div>
+              
+              <h4 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Analyzing safety report...</h4>
+              <p className="text-xs text-slate-500 text-center max-w-sm mb-8 leading-relaxed">
+                Executing transformer sequence tagging, SIF precursor detection, and IOGP Life-Saving Rule mapping.
+              </p>
+
+              <div className="w-full max-w-md space-y-3">
+                <div className="p-3.5 rounded-xl bg-purple-500/5 border border-purple-500/10 flex items-center gap-3 animate-pulse">
+                  <div className="w-2 h-2 rounded-full bg-purple-500 shadow-[0_0_8px_rgba(168,85,247,0.8)]" />
+                  <span className="text-xs font-mono font-bold text-purple-600 dark:text-purple-400/80">1. Tokenizing domain syntax & entities</span>
+                </div>
+                <div className="p-3.5 rounded-xl bg-blue-500/5 border border-blue-500/10 flex items-center gap-3 animate-pulse [animation-delay:200ms]">
+                  <div className="w-2 h-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                  <span className="text-xs font-mono font-bold text-blue-600 dark:text-blue-400/80">2. Evaluating SIF energy vectors & controls</span>
+                </div>
+                <div className="p-3.5 rounded-xl bg-emerald-500/5 border border-emerald-500/10 flex items-center gap-3 animate-pulse [animation-delay:400ms]">
+                  <div className="w-2 h-2 rounded-full bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)]" />
+                  <span className="text-xs font-mono font-bold text-emerald-600 dark:text-emerald-400/80">3. Synthesizing explainable intervention plan</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {result && !isAnalyzing && (
+            <div className="flex flex-col h-full animate-in fade-in slide-in-from-bottom-4">
+              <div className="flex-1 space-y-6">
+                
+                {/* Header: SIF POTENTIAL & CLASSIFICATION */}
+                <div className="flex justify-between items-start">
+                  <div>
+                    <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">AI Output Assessment</h5>
+                    <div className="flex items-center gap-3">
+                      <h4 className="text-3xl font-black text-slate-900 dark:text-white tracking-tight uppercase">
+                        {result.classification === 'SIF-Potential' ? 'SIF POTENTIAL' : 'NON-SIF'}
+                      </h4>
+                      {result.classification === 'SIF-Potential' && (
+                        <div className="w-4 h-4 rounded-full bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.6)] animate-pulse" />
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Classification</h5>
+                    <span className="text-lg font-bold text-slate-900 dark:text-white">{result.classification}</span>
+                  </div>
+                </div>
+
+                {/* Confidence Bar */}
+                <div>
+                  <div className="flex justify-between items-center mb-2">
+                    <span className="text-sm text-slate-600 dark:text-slate-400">Confidence Score</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-white">{Math.round(result.confidence * 100)}%</span>
+                  </div>
+                  <div className="w-full bg-slate-200 dark:bg-slate-800 rounded-full h-2">
+                    <div
+                      className={`h-2 rounded-full ${result.classification === 'SIF-Potential' ? 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]' : 'bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]'}`}
+                      style={{ width: `${Math.round(result.confidence * 100)}%` }}
+                    />
+                  </div>
+                </div>
+
+                {/* 2x2 Grid */}
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800">
+                    <span className="block text-[10px] text-slate-500 mb-1">Life-Saving Rule:</span>
+                    <span className="text-sm font-bold text-purple-600 dark:text-purple-400">{result.lifeSavingRule}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800">
+                    <span className="block text-[10px] text-slate-500 mb-1">Severity:</span>
+                    <span className={`text-sm font-bold ${result.severity === 'Critical' ? 'text-red-500' : 'text-emerald-500'}`}>{result.severity.toUpperCase()}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800">
+                    <span className="block text-[10px] text-slate-500 mb-1">Activity:</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-200">{result.activity}</span>
+                  </div>
+                  <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800">
+                    <span className="block text-[10px] text-slate-500 mb-1">Location:</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-200">{result.location}</span>
+                  </div>
+                </div>
+
+                {/* Barrier Failure Warning Box */}
+                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+                  <span className="block text-[10px] text-slate-500 mb-1">Barrier Failure:</span>
+                  <div className="flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-amber-500" />
+                    <span className="text-sm font-bold text-amber-600 dark:text-amber-500">{result.barrierFailure}</span>
+                  </div>
+                </div>
+
+                {/* Detected Precursors List */}
+                <div>
+                  <h5 className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-3">Detected Precursor Indicators:</h5>
+                  <ul className="space-y-2">
+                    {result.indicators.map((ind: string, i: number) => (
+                      <li key={i} className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+                        <div className="w-1.5 h-1.5 rounded-full bg-purple-500 mt-1.5 shrink-0" />
+                        <span>{ind}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
+                {/* AI Explanation */}
+                <div className="p-4 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                  <h5 className="text-sm font-bold text-purple-700 dark:text-purple-400 mb-2 flex items-center gap-2">
+                    <Sparkles className="w-4 h-4" /> AI Explanation:
+                  </h5>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
+                    {result.explanation}
+                  </p>
+                </div>
+
+                {/* Recommended Intervention */}
+                <div className="p-4 rounded-xl border border-red-500/20 bg-red-500/10">
+                  <h5 className="text-sm font-bold text-red-700 dark:text-red-400 mb-2 flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4" /> Recommended Intervention:
+                  </h5>
+                  <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed font-medium">
+                    {result.recommendedIntervention}
+                  </p>
+                </div>
+
+              </div>
+              
+              {/* Submit Report Button */}
+              <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 animate-in fade-in slide-in-from-bottom-2">
+                <div className="flex flex-col sm:flex-row gap-3">
+                    <button 
+                      onClick={handleSubmitReport}
+                      className="flex-1 py-3.5 bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl font-bold tracking-wide shadow-md transition-all flex items-center justify-center gap-2 group"
+                    >
+                      <CheckCircle2 className="w-5 h-5" />
+                      Submit Final Report
+                    </button>
+                    <button 
+                      onClick={() => addToast('SWA Initiated', 'Stop Work Authority has been triggered across the site.', 'warning')}
+                      className="px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold tracking-wide shadow-md shadow-red-500/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                    >
+                      <AlertTriangle className="w-5 h-5" /> 
+                      Stop Work (SWA)
+                    </button>
+                  </div>
+
+                <p className="text-center text-[10px] text-slate-500 mt-3 font-medium uppercase tracking-widest">
+                  Save to Safety Reports Database
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+
+
+
+

@@ -1,0 +1,88 @@
+@import 'leaflet/dist/leaflet.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  
+  body {
+    @apply bg-slate-50 dark:bg-[#080B10] text-slate-900 dark:text-[#F1F5F9] font-sans antialiased selection:bg-orange-500/20 selection:text-orange-900 dark:selection:bg-orange-500/30 dark:selection:text-orange-100 transition-colors duration-200;
+    overflow-x: hidden;
+  }
+
+  /* Global Keyboard Accessibility - WCAG B3 */
+  *:focus-visible {
+    @apply outline-none ring-2 ring-orange-500 ring-offset-2 ring-offset-slate-50 dark:ring-offset-[#080B10] transition-shadow;
+  }
+}
+
+/* Custom scrollbars for industrial theme */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+.dark ::-webkit-scrollbar-track {
+  background: #080B10;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 3px;
+}
+.dark ::-webkit-scrollbar-thumb {
+  background: #1E2837;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+.dark ::-webkit-scrollbar-thumb:hover {
+  background: #2A374A;
+}
+
+/* Pulse animation for live indicators */
+@keyframes softPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+
+.animate-soft-pulse {
+  animation: softPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+
+/* Recharts Tooltip Dark/Light Mode Fix */
+.recharts-default-tooltip {
+  @apply !bg-white dark:!bg-[#11161D] !border-slate-200 dark:!border-dark-border !shadow-card;
+}
+.recharts-tooltip-item {
+  @apply !text-slate-600 dark:!text-slate-300;
+}
+.recharts-tooltip-label {
+  @apply !text-slate-900 dark:!text-white !font-bold !mb-1;
+}
+
+/* Remove ugly focus outlines from all Recharts click interactions */
+.recharts-wrapper * {
+  outline: none !important;
+}
+.recharts-surface:focus {
+  outline: none !important;
+}
+
+/* Hide native password reveal icons (Edge/IE) to prevent double eye icons */
+input::-ms-reveal,
+input::-ms-clear {
+  display: none;
+}
+
+

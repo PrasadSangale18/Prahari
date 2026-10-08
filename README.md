@@ -82,97 +82,30 @@ Prahari is entirely serverless/edge-ready. Here is how the processing pipeline w
 
 ```mermaid
 graph TD
-    subgraph 1. Edge Client
+    subgraph EdgeClient [1. Edge Client]
         A[Safety Worker / Web UI] -->|Unstructured Text| B[React 18 / Vite Application]
         B --> C[Local Context State Store]
     end
     
-    subgraph 2. Intelligence Layer (AI/NLP)
-        B -->|Fetch POST| D{Google Gemini NLP API}
+    subgraph AILayer [2. Intelligence Layer]
+        B -->|API Request| D{Google Gemini NLP API}
         D -->|Strict Prompt Engineering| E[JSON Structured Output]
         E --> F[SIF Classification & Score]
         E --> G[IOGP Life-Saving Rule Tagger]
         E --> H[Barrier Failure Extraction]
     end
     
-    subgraph 3. Dashboard Visualization
+    subgraph DashboardVis [3. Dashboard Visualization]
         F --> I[Cockpit KPIs]
         G --> J[Radar Analytics]
         H --> K[2D Thermal Blueprint Map]
     end
     
-    subgraph 4. HSE Verification
+    subgraph HSE [4. HSE Verification]
         I --> L[Human-in-the-Loop Review]
         L --> M[Trigger SWA Notification]
     end
 ```
-
----
-
-## 👨‍⚖️ SIH Judge Q&A & Defense Cheat-Sheet
-
-<details>
-<summary><b>Q1: "Convince me this isn't just a ChatGPT wrapper. Why use an LLM instead of standard ML?"</b></summary>
-<br/>
-<b>Answer:</b> Standard ML (like Logistic Regression) relies on rigid keyword matching. In industrial safety, context is everything. "Fire extinguisher was inspected" is safe, while "Open flame noticed near valve" is a critical hazard. Standard ML often creates false positives because both contain the word "fire." We use the LLM specifically for its <b>zero-shot semantic reasoning</b> over complex "Hinglish" and broken grammar, extracting the exact barrier failure without needing a massive, perfectly labeled historical dataset.
-</details>
-
-<details>
-<summary><b>Q2: "How do you prevent the AI from hallucinating fake safety rules or making bad decisions?"</b></summary>
-<br/>
-<b>Answer:</b> We enforce strict structural bounds on the AI. The LLM is explicitly prompted to output strictly formatted JSON constrained to the exact 10 IOGP Life-Saving Rules. Furthermore, the AI does <b>not</b> automatically execute penalties. It acts purely as a screening tool, generating a Confidence Score and queueing the report for our <b>Human-in-the-Loop</b> HSE validation.
-</details>
-
-<details>
-<summary><b>Q3: "How does this prevent alert fatigue for OIL safety officers?"</b></summary>
-<br/>
-<b>Answer:</b> Our dashboard focuses strictly on <b>SIF Precursor Density</b>, not raw report volume. By filtering out the 75% of routine, low-risk observations (like papercuts or office hazards) and isolating the 25% of incidents where high-energy exposure bypassed critical controls, safety officers only spend time reviewing genuine fatal precursors.
-</details>
-
----
-
-## 🛠️ Technology Stack
-
-- **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion
-- **Data Visualization**: Recharts (Radar, Pie, Bar charts), HTML5 Canvas (Custom heatmaps), React-Leaflet
-- **NLP / AI**: Google Gemini API (@google/generative-ai)
-- **State Management**: React Context API & Hooks
-- **Deployment**: Vercel (Edge-ready)
-
----
-
-## 🚀 Quick Start Guide
-
-Run the Prahari prototype locally in seconds.
-
-### Prerequisites
-* Node.js (v18+)
-* Google Gemini API Key
-
-### Installation
-
-1. **Clone the Repository**
-   ```bash
-   git clone https://github.com/PrasadSangale18/Prahari.git
-   cd Prahari
-   ```
-
-2. **Install Dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Configure Environment**
-   Create a `.env` file in the root directory:
-   ```env
-   VITE_GEMINI_API_KEY=your_actual_gemini_api_key
-   ```
-
-4. **Launch Development Server**
-   ```bash
-   npm run dev
-   ```
-   Navigate to `http://localhost:5173` to view the application.
 
 ---
 

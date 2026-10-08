@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://img.icons8.com/3d-fluency/256/shield.png" width="120" alt="Prahari Logo" style="filter: drop-shadow(0px 4px 12px rgba(249,115,22,0.6));">
+  <img src="https://img.icons8.com/nolan/256/shield.png" width="100" alt="Prahari Logo" style="filter: drop-shadow(0px 4px 12px rgba(99,102,241,0.6));">
   
   # 🛡️ PRAHARI: Enterprise Safety Intelligence Platform
   

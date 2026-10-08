@@ -12,8 +12,8 @@
   [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
   [![Vite](https://img.shields.io/badge/Vite-5.1+-646CFF.svg)](https://vitejs.dev/)
   <br/>
-  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://github.com/PrasadSangale18/prahari/blob/main/LICENSE)
-  [![Contributing](https://img.shields.io/badge/Contributing-Guide-blue.svg?style=for-the-badge)](https://github.com/PrasadSangale18/prahari/blob/main/CONTRIBUTING.md)
+  [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+  [![Contributing](https://img.shields.io/badge/Contributing-Guide-blue.svg?style=for-the-badge)](CONTRIBUTING.md)
 </div>
 
 <br/>
@@ -27,11 +27,13 @@
 
 ---
 
-## 1. 🚨 Executive Summary & Problem Framing
+## 1. 🚨 Problem Framing: The Fatality Causality Disconnect
 
 Large HSSE reporting systems contain substantial volumes of free-text Unsafe Act, Unsafe Condition, and Near-Miss narratives. Manual review creates a massive visibility gap: a report recorded as "Low" severity (like a slipped wrench) may actually describe a situation with the potential to cause a fatality (like a slipped wrench *from a 10m scaffold without drop netting*).
 
 Global research proves that **low-severity incidents do not share the same root causes as fatalities**.
+
+## 2. 💡 The Solution
 
 **PRAHARI** bridges this gap. It focuses on the combination of:
 > **High-energy exposure + failed, absent, or ineffective direct control**
@@ -40,7 +42,7 @@ By leveraging zero-shot semantic reasoning, PRAHARI identifies the ~20-25% of re
 
 ---
 
-## 2. 🧠 Core Architectural Principles
+## 3. 🧠 Core Architectural Principles & Key Features
 
 Unlike traditional ML approaches that rely on rigid keyword matching, Prahari is designed as a modern edge-based intelligence layer:
 
@@ -51,7 +53,7 @@ Unlike traditional ML approaches that rely on rigid keyword matching, Prahari is
 
 ---
 
-## 3. 🖥️ The 4 Dedicated Dashboard Screens
+## 4. 🖥️ The 4 Dedicated Dashboard Screens
 
 Our platform is structured into four distinct, highly specialized operational views:
 
@@ -64,7 +66,7 @@ Our platform is structured into four distinct, highly specialized operational vi
 
 ---
 
-## 4. ⚙️ AI / Application Logic Pipeline
+## 5. ⚙️ AI / Application Logic Pipeline
 
 Prahari operates entirely client-side, communicating directly with LLM inference endpoints. Here is the deterministic processing pipeline:
 
@@ -78,7 +80,7 @@ Prahari operates entirely client-side, communicating directly with LLM inference
 
 ---
 
-## 5. 🏗️ System Architecture 
+## 6. 🏗️ System Architecture 
 
 ```mermaid
 graph TD
@@ -107,7 +109,98 @@ graph TD
     end
 ```
 
+---
+
+## 7. 🛠️ Technology Stack
+
+Prahari uses a modern, lightweight, edge-deployable stack:
+*   **Frontend Framework**: React 18 + Vite
+*   **Language**: TypeScript
+*   **Styling**: Tailwind CSS
+*   **AI/NLP Inference**: Google Gemini API (Direct Serverless Call)
+*   **Data Visualization**: Recharts, React-Leaflet, HTML5 Canvas
+*   **State Management**: React Context API (Local)
+
+---
+
+## 8. 📁 Actual Project Structure
+
+```text
+prahari/
+├── public/                 # Static assets and custom SVG logos
+├── src/
+│   ├── assets/             # Internal images/icons
+│   ├── components/         # Reusable UI components (Sidebar, Modals, Heatmaps)
+│   ├── config/             # Environment and API configurations
+│   ├── context/            # Global React Context providers (State Management)
+│   ├── data/               # Mock historical reports and synthetic demo data
+│   ├── pages/              # Main route views (Dashboard, Analyzer, Sites)
+│   ├── services/           # API integration (Gemini NLP Engine)
+│   ├── types/              # TypeScript interfaces and type definitions
+│   └── utils/              # Helper functions
+├── .env                    # Environment variables (ignored in Git)
+├── CONTRIBUTING.md         # Guidelines for community contributors
+├── LICENSE                 # MIT License
+├── README.md               # Project documentation
+├── package.json            # Node.js dependencies
+└── vite.config.ts          # Vite build configuration
+```
+
+---
+
+## 9. 🚀 Installation & Local Development
+
+Follow these steps to run the Prahari prototype locally.
+
+### Prerequisites
+*   Node.js (v18 or higher recommended)
+*   A Google Gemini API Key
+
+### Steps
+1.  **Clone the repository**:
+    ```bash
+    git clone https://github.com/PrasadSangale18/prahari.git
+    cd prahari
+    ```
+2.  **Install dependencies**:
+    ```bash
+    npm install
+    ```
+3.  **Configure Environment Variables**:
+    Create a `.env` file in the root directory and add your Gemini API key:
+    ```env
+    VITE_GEMINI_API_KEY=your_actual_api_key_here
+    ```
+4.  **Start the development server**:
+    ```bash
+    npm run dev
+    ```
+5.  Open your browser to `http://localhost:5173`.
+
+---
+
+## 10. 🔮 Evaluation & Future Improvements
+
+**Current Limitations:**
+*   This prototype currently relies on a simulated local database (`React Context`) for demonstration purposes.
+*   It does not feature persistent authentication or PostgreSQL/backend connectivity in its current edge-deployable state.
+
+**Planned Future Enhancements:**
+*   [ ] Integration with a Python (FastAPI/Celery) backend for asynchronous batch processing.
+*   [ ] Persistent PostgreSQL database for storing actual historical HSSE data.
+*   [ ] Multi-modal AI support (analyzing photos of hazards attached to reports).
+*   [ ] Role-based Access Control (RBAC) for different HSE tiers.
+
+---
+
+## 11. 🤝 Contributing & License
+
+We welcome contributions for SIH 2026! 
+
+*   **Contributing:** Please read our [Contributing Guide](CONTRIBUTING.md) to learn about our development workflow, PR process, and code of conduct.
+*   **License:** This project is licensed under the [MIT License](LICENSE).
+
+<br/>
 <div align="center">
-  <br/>
-  <sub><b>PRAHARI</b> — Protecting lives through proactive intelligence.</sub>
+  <sub><b>PRAHARI</b> — Protecting lives through proactive intelligence. Designed by Team Code Geass.</sub>
 </div>

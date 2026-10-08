@@ -273,8 +273,7 @@ export const Reports: React.FC = () => {
       {/* Reports Table Container */}
       <div className="bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border rounded-2xl p-5 shadow-card space-y-4">
         <ReportTable 
-          reports={reports} 
-          pageSize={12}
+          reports={reports}
           onDelete={async (id) => {
             const success = await api.deleteReport(id);
             if (success) {

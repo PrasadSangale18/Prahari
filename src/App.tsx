@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import { SafetyProvider } from './context/SafetyContext';
 import { AppLayout } from './components/layout/AppLayout';
+import { ToastContainer } from './components/common/Toast';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
 
 // Pages are loaded only when their route is visited. This keeps the first load
@@ -25,6 +26,7 @@ export const App: React.FC = () => {
   return (
     <SafetyProvider>
       <Router>
+        <ToastContainer />
         <Suspense fallback={null}>
           <Routes>
             <Route path="/login" element={<Login />} />

@@ -3,6 +3,7 @@ import { MapContainer, TileLayer, Marker, Tooltip, Circle, useMapEvents } from '
 import * as L from 'leaflet';
 import { mockSites } from '../../data/mockSites';
 import { SiteSafetyProfile } from '../../types/safety';
+import { useSafety } from '../../context/SafetyContext';
 
 interface RegionalMapProps {
   onSiteClick: (site: SiteSafetyProfile) => void;
@@ -40,7 +41,7 @@ const HeatmapOverlay = ({ points }: { points: [number, number, number][] }) => {
   return null;
 };
 
-const MapContents = ({ onSiteClick }: { onSiteClick: (site: SiteSafetyProfile) => void }) => {
+const MapContents = ({ onSiteClick, isDarkMode }: { onSiteClick: (site: SiteSafetyProfile) => void, isDarkMode: boolean }) => {
   const [zoom, setZoom] = React.useState(8);
   
   const map = useMapEvents({
@@ -137,6 +138,7 @@ const MapContents = ({ onSiteClick }: { onSiteClick: (site: SiteSafetyProfile) =
 
 
 export const RegionalMap: React.FC<RegionalMapProps> = ({ onSiteClick }) => {
+  const { isDarkMode } = useSafety();
   // Centered over Assam oilfields
   const centerPosition: [number, number] = [27.2, 95.15];
 
@@ -160,15 +162,15 @@ export const RegionalMap: React.FC<RegionalMapProps> = ({ onSiteClick }) => {
         .leaflet-tooltip-right.dark-tooltip:before { border-right-color: #334155 !important; }
       `}</style>
       <MapContainer center={centerPosition} zoom={8.5} zoomSnap={0.5} minZoom={6} maxZoom={18} scrollWheelZoom={true} className="w-full h-full z-0" style={{ background: '#0A0F1C' }}>
-        <TileLayer
+        <TileLayer key={isDarkMode ? "dark" : "light"}
           attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+          url={isDarkMode ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"}
           className="opacity-100"
           maxNativeZoom={16}
           maxZoom={18}
         />
-        <TileLayer
-          url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
+        <TileLayer key={isDarkMode ? "dark" : "light"}
+          url={isDarkMode ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}" : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Reference/MapServer/tile/{z}/{y}/{x}"}
           className="opacity-100"
           maxNativeZoom={16}
           maxZoom={18}
@@ -176,7 +178,7 @@ export const RegionalMap: React.FC<RegionalMapProps> = ({ onSiteClick }) => {
         
 
 
-        <MapContents onSiteClick={onSiteClick} />
+        <MapContents onSiteClick={onSiteClick} isDarkMode={isDarkMode} />
       </MapContainer>
       <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[400] flex items-center gap-3 bg-[#0B0F19]/90 backdrop-blur-md px-4 py-2 rounded-full border border-slate-700/50 shadow-2xl whitespace-nowrap">
         <span className="text-[10px] font-black text-slate-300 tracking-[0.1em] uppercase">LOW SIF DENSITY</span>

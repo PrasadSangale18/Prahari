@@ -268,7 +268,7 @@ export const Analytics: React.FC = () => {
                 />
                 <Bar dataKey="density" radius={[0, 4, 4, 0]} maxBarSize={24}>
                   {siteDensityData.map((e, idx) => (
-                    <Cell key={idx} fill={e.fill} />
+                    <Cell stroke="transparent" key={idx} fill={e.fill} />
                   ))}
                 </Bar>
               </BarChart>
@@ -298,7 +298,7 @@ export const Analytics: React.FC = () => {
                 />
                 <Bar dataKey="count" radius={[0, 4, 4, 0]} maxBarSize={24}>
                   {activityData.map((e, idx) => (
-                    <Cell key={idx} fill={e.fill} />
+                    <Cell stroke="transparent" key={idx} fill={e.fill} />
                   ))}
                 </Bar>
               </BarChart>
@@ -330,9 +330,9 @@ export const Analytics: React.FC = () => {
             </div>
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
-                <Pie data={lsrDistributionData} cx="50%" cy="50%" innerRadius={60} outerRadius={85} paddingAngle={2} dataKey="value">
+                <Pie stroke="none" data={lsrDistributionData} cx="50%" cy="50%" innerRadius={60} outerRadius={85} paddingAngle={2} dataKey="value">
                   {lsrDistributionData.map((entry, index) => (
-                    <Cell key={`lsr-${index}`} fill={entry.color} />
+                    <Cell stroke="transparent" key={`lsr-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip cursor={{ fill: 'transparent' }} formatter={(val: any, name: any) => [`${val} Reports`, name]}
@@ -367,9 +367,9 @@ export const Analytics: React.FC = () => {
             </p>
           </div>
 
-          <div className="h-64 w-full mt-auto">
+          <div className="flex-1 w-full min-h-[350px] mt-4 flex items-center justify-center">
             <ResponsiveContainer width="100%" height="100%">
-              <RadarChart cx="50%" cy="50%" outerRadius="70%" data={rootCauseData}>
+              <RadarChart cx="50%" cy="50%" outerRadius="90%" data={rootCauseData}>
                 <PolarGrid stroke="#475569" />
                 <PolarAngleAxis dataKey="subject" tick={{ fill: '#94a3b8', fontSize: 10 }} />
                 <PolarRadiusAxis angle={30} domain={[0, 100]} tick={{ fill: '#64748b', fontSize: 9 }} />

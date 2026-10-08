@@ -99,9 +99,9 @@ export const ReportTable: React.FC<ReportTableProps> = ({
   );
 
   return (
-    <div className="w-full overflow-x-auto rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-[#0D1117]">
+    <div className="w-full overflow-x-auto overflow-y-auto max-h-[calc(100vh-220px)] rounded-xl border border-slate-200 dark:border-dark-border bg-white dark:bg-[#0D1117]">
       <table className="w-full min-w-[600px] md:min-w-[900px] text-left text-[10px] text-slate-700 dark:text-slate-300">
-        <thead className="bg-white dark:bg-[#11161D] text-[10px] text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-dark-border">
+        <thead className="sticky top-0 z-10 bg-white dark:bg-[#11161D] text-[10px] text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-200 dark:border-dark-border">
           <tr>
             <SortHeader field="reportId" label="Report ID" />
             <th className="py-1 px-1.5 hidden md:table-cell">Status</th>

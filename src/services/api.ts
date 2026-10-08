@@ -55,7 +55,7 @@ export const api = {
     // Dynamic Fallback for localhost (Vite)
     await delay(1500);
     const lower = rawText.toLowerCase();
-    const isSif = /(fire|weld|crane|lift|fall|height|gas|toxic|h2s|confined|loto|isolate|energy|drop)/i.test(lower);
+    const isSif = /(welding|crane|lift|fall from height|h2s gas|toxic leak|confined space|loto|lockout|tagout|energy isolation|dropped object)/i.test(lower);
     
     return {
       classification: isSif ? 'SIF-Potential' : 'Non-SIF',

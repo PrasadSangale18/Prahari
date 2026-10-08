@@ -31,18 +31,18 @@ const mockActions = [
 ];
 
 const baseGeometries = [
-  { id: 'z1', name: 'Administration', x: 4, y: 4, w: 18, h: 14, icon: Building2 },
-  { id: 'z2', name: 'Control Room', x: 26, y: 4, w: 14, h: 14, icon: ShieldCheck },
-  { id: 'z3', name: 'Laboratory', x: 44, y: 4, w: 14, h: 14, icon: Beaker },
-  { id: 'z4', name: 'Power Plant', x: 62, y: 4, w: 18, h: 14, icon: Zap },
-  { id: 'z5', name: 'Workshop', x: 4, y: 22, w: 18, h: 14, icon: Wrench },
-  { id: 'z6', name: 'Tank Farm (Crude)', x: 4, y: 40, w: 26, h: 26, icon: Container },
-  { id: 'z7', name: 'Tank Farm (Product)', x: 4, y: 70, w: 26, h: 26, icon: Droplets },
-  { id: 'z8', name: 'Processing Unit', x: 34, y: 22, w: 28, h: 44, icon: Factory },
-  { id: 'z9', name: 'Flare Stack', x: 66, y: 22, w: 30, h: 44, icon: Flame },
-  { id: 'z10', name: 'Utilities', x: 34, y: 70, w: 28, h: 14, icon: AlertTriangle },
-  { id: 'z11', name: 'Storage', x: 66, y: 70, w: 30, h: 14, icon: Package },
-  { id: 'z12', name: 'Loading / Unloading', x: 34, y: 88, w: 38, h: 8, icon: Truck },
+  { id: 'z1', name: 'Administration', x: 4, y: 4, w: 21.5, h: 20.75, icon: Building2 },
+  { id: 'z2', name: 'Control Room', x: 27.5, y: 4, w: 21.5, h: 20.75, icon: ShieldCheck },
+  { id: 'z3', name: 'Laboratory', x: 51, y: 4, w: 21.5, h: 20.75, icon: Beaker },
+  { id: 'z4', name: 'Power Plant', x: 74.5, y: 4, w: 21.5, h: 20.75, icon: Zap },
+  { id: 'z5', name: 'Workshop', x: 4, y: 27.75, w: 21.5, h: 20.75, icon: Wrench },
+  { id: 'z8', name: 'Processing Unit', x: 27.5, y: 27.75, w: 45, h: 44.5, icon: Factory },
+  { id: 'z9', name: 'Flare Stack', x: 74.5, y: 27.75, w: 21.5, h: 44.5, icon: Flame },
+  { id: 'z6', name: 'Tank Farm (Crude)', x: 4, y: 51.5, w: 21.5, h: 20.75, icon: Container },
+  { id: 'z7', name: 'Tank Farm (Product)', x: 4, y: 75.25, w: 21.5, h: 20.75, icon: Droplets },
+  { id: 'z10', name: 'Utilities', x: 27.5, y: 75.25, w: 21.5, h: 20.75, icon: AlertTriangle },
+  { id: 'z12', name: 'Loading / Unloading', x: 51, y: 75.25, w: 21.5, h: 20.75, icon: Truck },
+  { id: 'z11', name: 'Storage', x: 74.5, y: 75.25, w: 21.5, h: 20.75, icon: Package },
 ];
 
 export const getSiteBlueprint = (siteId: string) => {

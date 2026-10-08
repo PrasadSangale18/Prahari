@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { TransformWrapper, TransformComponent, useControls } from 'react-zoom-pan-pinch';
 import { Minus, Plus, Maximize } from 'lucide-react';
 import { BlueprintZone } from '../../data/mockBlueprintZones';
+import { useSafety } from '../../context/SafetyContext';
 
 interface SiteBlueprintMapProps {
   imageUrl: string;
@@ -11,22 +12,6 @@ interface SiteBlueprintMapProps {
   onZoneSelect: (zone: BlueprintZone) => void;
 }
 
-const MapControls = () => {
-  const { zoomIn, zoomOut, resetTransform } = useControls();
-  return (
-    <div className="absolute right-4 bottom-4 z-40 flex flex-col gap-2">
-      <button onClick={() => zoomIn()} className="p-2 bg-slate-800/80 hover:bg-slate-700 backdrop-blur-md text-white rounded-lg border border-slate-600 shadow-lg transition-colors">
-        <Plus className="w-4 h-4" />
-      </button>
-      <button onClick={() => zoomOut()} className="p-2 bg-slate-800/80 hover:bg-slate-700 backdrop-blur-md text-white rounded-lg border border-slate-600 shadow-lg transition-colors">
-        <Minus className="w-4 h-4" />
-      </button>
-      <button onClick={() => resetTransform()} className="p-2 bg-slate-800/80 hover:bg-slate-700 backdrop-blur-md text-white rounded-lg border border-slate-600 shadow-lg transition-colors mt-2">
-        <Maximize className="w-4 h-4" />
-      </button>
-    </div>
-  );
-};
 
 export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
   imageUrl,
@@ -34,6 +19,7 @@ export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
   selectedZoneId,
   onZoneSelect
 }) => {
+  const { isDarkMode } = useSafety();
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -57,13 +43,23 @@ export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
       const pctx = c.getContext('2d');
       if (!pctx) return new Uint8ClampedArray(256 * 4);
       const grd = pctx.createLinearGradient(0,0,256,0);
-      grd.addColorStop(0.00, 'rgba(0,0,255,0)');
-      grd.addColorStop(0.18, 'rgba(43,109,255,0.9)');
-      grd.addColorStop(0.38, 'rgba(22,214,255,0.95)');
-      grd.addColorStop(0.55, 'rgba(53,224,107,0.95)');
-      grd.addColorStop(0.75, 'rgba(242,225,29,0.95)');
-      grd.addColorStop(0.92, 'rgba(255,77,46,0.98)');
-      grd.addColorStop(1.00, 'rgba(226,31,31,1)');
+      if (isDarkMode) {
+        grd.addColorStop(0.00, 'rgba(0,0,255,0)');
+        grd.addColorStop(0.18, 'rgba(43,109,255,0.9)');
+        grd.addColorStop(0.38, 'rgba(22,214,255,0.95)');
+        grd.addColorStop(0.55, 'rgba(53,224,107,0.95)');
+        grd.addColorStop(0.75, 'rgba(242,225,29,0.95)');
+        grd.addColorStop(0.92, 'rgba(255,77,46,0.98)');
+        grd.addColorStop(1.00, 'rgba(226,31,31,1)');
+      } else {
+        grd.addColorStop(0.00, 'rgba(150,200,255,0)');
+        grd.addColorStop(0.18, 'rgba(100,180,255,0.2)');
+        grd.addColorStop(0.38, 'rgba(22,214,255,0.6)');
+        grd.addColorStop(0.55, 'rgba(53,224,107,0.8)');
+        grd.addColorStop(0.75, 'rgba(242,225,29,0.9)');
+        grd.addColorStop(0.92, 'rgba(255,77,46,0.95)');
+        grd.addColorStop(1.00, 'rgba(226,31,31,1)');
+      }
       pctx.fillStyle = grd;
       pctx.fillRect(0,0,256,1);
       return pctx.getImageData(0,0,256,1).data;
@@ -116,25 +112,24 @@ export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
     ctx.drawImage(heat,0,0);
     ctx.globalAlpha = 1;
 
-  }, [zones]);
+  }, [zones, isDarkMode]);
 
   return (
-    <div className="relative w-full aspect-[4/3] md:aspect-video min-h-[500px] bg-[#0A0F1C] rounded-2xl border border-slate-700 overflow-hidden isolate shadow-2xl z-0">
+    <div className="relative w-full aspect-[4/3] md:aspect-video min-h-[500px] bg-slate-50 dark:bg-[#0A0F1C] rounded-2xl border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white overflow-hidden isolate shadow-2xl z-0">
       <TransformWrapper initialScale={1} minScale={0.5} maxScale={4} limitToBounds={true} centerOnInit={true} wheel={{ step: 0.1 }}>
-        <MapControls />
-        <TransformComponent wrapperClass="!w-full !h-full" contentClass="!w-full !h-full relative">
+                <TransformComponent wrapperClass="!w-full !h-full" contentClass="!w-full !h-full relative">
           
           {/* Abstract Tactical Grid Background instead of the picture */}
           <div 
-            className="absolute inset-0 pointer-events-none z-0 opacity-20" 
+            className="absolute inset-0 pointer-events-none z-0 opacity-[0.05] dark:opacity-[0.08]" 
             style={{
-              backgroundImage: `linear-gradient(rgba(255, 255, 255, 0.1) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, 0.1) 1px, transparent 1px)`,
+              backgroundImage: `linear-gradient(currentColor 1px, transparent 1px), linear-gradient(90deg, currentColor 1px, transparent 1px)`,
               backgroundSize: '40px 40px'
             }} 
           />
 
           {/* TRUE THERMAL HEATMAP CANVAS LAYER */}
-          <canvas ref={canvasRef} className="absolute inset-0 w-full h-full z-10 mix-blend-screen pointer-events-none" style={{ width: '100%', height: '100%' }} />
+          <canvas ref={canvasRef} className="absolute inset-0 w-full h-full z-10 mix-blend-multiply dark:mix-blend-screen opacity-75 dark:opacity-100 pointer-events-none" style={{ width: '100%', height: '100%' }} />
 
           {/* INTERACTIVE ZONES LAYER (Transparent outlines) */}
           <div className="absolute inset-0 w-full h-full p-[2%] z-20">
@@ -142,27 +137,30 @@ export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
               {zones.map(zone => {
                 const isSelected = selectedZoneId === zone.id;
                 
-                // Keep boxes as interactive trigger areas but make them transparent so the true heatmap shines through
-                const bgClass = 'bg-transparent border-white/20';
-                const hoverClass = 'hover:border-white/60 hover:bg-white/5';
-                const textClass = isSelected ? 'text-white' : 'text-white/80';
+                                  const borderClass = isSelected 
+                    ? 'border-2 border-slate-900 dark:border-white shadow-[0_0_15px_rgba(255,255,255,0.15)] z-30 scale-105' 
+                    : 'border border-slate-500/80 dark:border-white/40 hover:border-slate-700 dark:hover:border-white/80';
+                  
+                  const bgClass = isSelected
+                    ? 'bg-slate-900/10 dark:bg-white/10'
+                    : 'bg-transparent hover:bg-slate-900/5 dark:hover:bg-white/10';
 
-                return (
-                  <motion.div
-                    key={zone.id}
-                    onClick={(e) => { e.stopPropagation(); onZoneSelect(zone); }}
-                    className={`
-                      absolute cursor-pointer transition-all duration-200 flex flex-col items-center justify-center
-                      rounded-lg border
-                      ${isSelected ? 'border-white border-2 scale-105 z-30 bg-white/5' : ''}
-                      ${bgClass} ${hoverClass}
-                    `}
+                  const textClass = isSelected ? 'text-slate-900 dark:text-white' : 'text-slate-700 dark:text-white/80';
+  
+                  return (
+                    <motion.div
+                      key={zone.id}
+                      onClick={(e) => { e.stopPropagation(); onZoneSelect(zone); }}
+                      className={`
+                        absolute cursor-pointer transition-all duration-200 flex flex-col items-center justify-center
+                        rounded-lg ${borderClass} ${bgClass}
+                      `}
                     style={{ left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.w}%`, height: `${zone.h}%` }}
                     whileHover={{ scale: 1.02 }}
                   >
                     <div className="flex flex-col items-center justify-center p-1 text-center pointer-events-none drop-shadow-lg">
                       <zone.icon className={`w-5 h-5 mb-1 ${textClass}`} />
-                      <span className={`text-[8px] sm:text-[9px] font-bold tracking-widest uppercase ${textClass} max-w-[90%] truncate drop-shadow-md`}>
+                      <span className={`text-[8px] sm:text-[9px] font-bold tracking-widest uppercase ${textClass} max-w-[95%] break-words whitespace-normal leading-[1.1] drop-shadow-md`}>
                         {zone.name}
                       </span>
                     </div>
@@ -175,7 +173,7 @@ export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
       </TransformWrapper>
 
       {/* Continuous Legend Map Overlay */}
-      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2 px-3 py-2 bg-slate-900/80 backdrop-blur-md rounded-lg border border-slate-700 text-[9px] font-bold tracking-widest uppercase shadow-xl text-slate-300">
+      <div className="absolute bottom-4 left-4 z-30 flex items-center gap-2 px-3 py-2 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md rounded-lg border border-slate-200 dark:border-slate-700 text-[9px] font-bold tracking-widest uppercase shadow-xl text-slate-700 dark:text-slate-300">
         <span>Low SIF Density</span>
         <div className="w-24 sm:w-32 h-2 rounded-full mx-2" style={{ background: 'linear-gradient(90deg, rgba(0,0,255,0) 0%, #2b6dff 18%, #16d6ff 38%, #35e06b 55%, #f2e11d 75%, #ff4d2e 92%, #e21f1f 100%)' }}></div>
         <span>High SIF Density</span>

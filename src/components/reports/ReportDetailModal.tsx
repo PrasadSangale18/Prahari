@@ -27,6 +27,8 @@ export const ReportDetailModal: React.FC = () => {
   const confidencePercent = Math.round(selectedReport.confidence * 100);
 
   const [actionInput, setActionInput] = React.useState('');
+  const [fileName, setFileName] = React.useState('');
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
 
   const handleDownloadPDF = () => {
     import('jspdf').then(({ default: jsPDF }) => {
@@ -277,10 +279,29 @@ export const ReportDetailModal: React.FC = () => {
 
               <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between bg-white dark:bg-[#11161D] p-3 rounded-lg border border-slate-200 dark:border-slate-700">
                 <div className="flex items-center gap-3">
-                  <button aria-label="Upload Photo Evidence" className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
-                  </button>
-                  <span className="text-xs text-slate-500 font-medium">Attach Photo Proof (Required for High-Risk)</span>
+                  <input 
+                      type="file" 
+                      ref={fileInputRef} 
+                      className="hidden" 
+                      onChange={(e) => {
+                        if (e.target.files && e.target.files.length > 0) {
+                          setFileName(e.target.files[0].name);
+                          addToast('Photo Uploaded', `Successfully attached ${e.target.files[0].name}`, 'success');
+                        }
+                      }} 
+                      accept="image/*" 
+                    />
+                    <button 
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      aria-label="Upload Photo Evidence" 
+                      className="p-2 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 rounded hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+                    </button>
+                    <span className="text-xs text-slate-500 font-medium">
+                      {fileName ? <span className="text-emerald-500 font-bold dark:text-emerald-400">✅ {fileName} Attached</span> : "Attach Photo Proof (Required for High-Risk)"}
+                    </span>
                 </div>
                 
                 <label className="flex items-center gap-2 cursor-pointer">

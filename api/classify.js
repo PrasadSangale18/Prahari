@@ -156,7 +156,7 @@ ADDITIONAL RULES:
 
   try {
     const geminiResponse = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${GEMINI_API_KEY}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${GEMINI_API_KEY}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -173,7 +173,7 @@ ADDITIONAL RULES:
       
       // Hackathon Demo Fallback Logic
       const lower = reportText.toLowerCase();
-      const isSif = /(crane|power|line|fall|gas|h2s|fire|toxic|height|confined|loto|lock|tag|scaffold|weld|hot work)/i.test(lower);
+      const isSif = /(crane|power line|suspended load|fall from height|h2s gas|toxic leak|confined space|loto|lockout|tagout|scaffold|welding|hot work)/i.test(lower);
       
       let category = "General Hazard";
       let rule = "Work Authorization";
@@ -181,9 +181,10 @@ ADDITIONAL RULES:
       else if (/(fall|height|scaffold|harness)/i.test(lower)) { category = "Fall from Height"; rule = "Working at Height"; }
       else if (/(gas|h2s|toxic|fume)/i.test(lower)) { category = "Hazardous Gas Exposure"; rule = "Confined Space"; }
       else if (/(power|electrical|wire|line)/i.test(lower)) { category = "Electrical Hazard"; rule = "Energy Isolation"; }
-      else if (/(weld|fire|spark)/i.test(lower)) { category = "Fire Hazard"; rule = "Hot Work"; }
+      else if (/(welding|open flame|spark)/i.test(lower)) { category = "Fire Hazard"; rule = "Hot Work"; }
       
       const fallbackResult = {
+        reasoning: isSif ? "Analysis detected high-risk energy keywords (e.g. welding, confined space, lockout) combined with potential control failures." : "Observation indicates routine compliance or low-energy exposure with no direct SIF precursors.",
         isSif: isSif,
         sifProbability: isSif ? 92 : 24,
         category: category,

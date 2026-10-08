@@ -386,6 +386,7 @@ export const Dashboard: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
+                  stroke="none"
                   data={riskDistributionData}
                   cx="50%"
                   cy="50%"
@@ -395,7 +396,7 @@ export const Dashboard: React.FC = () => {
                   dataKey="value"
                 >
                   {riskDistributionData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
+                    <Cell stroke="transparent" key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip
@@ -473,7 +474,7 @@ export const Dashboard: React.FC = () => {
               />
               <Bar dataKey="count" radius={[0, 6, 6, 0]} barSize={20}>
                 {barrierFailuresData.map((entry, index) => (
-                  <Cell key={`cell-barrier-${index}`} fill={entry.fill} />
+                  <Cell stroke="transparent" key={`cell-barrier-${index}`} fill={entry.fill} />
                 ))}
               </Bar>
             </BarChart>
@@ -503,6 +504,7 @@ export const Dashboard: React.FC = () => {
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
+                  stroke="none"
                   data={lsrDistributionData}
                   cx="50%"
                   cy="50%"
@@ -512,7 +514,7 @@ export const Dashboard: React.FC = () => {
                   dataKey="value"
                 >
                   {lsrDistributionData.map((entry, index) => (
-                    <Cell key={`cell-lsr-${index}`} fill={entry.color} />
+                    <Cell stroke="transparent" key={`cell-lsr-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
                 <Tooltip

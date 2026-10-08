@@ -1,15 +1,16 @@
 <div align="center">
   <img src="https://raw.githubusercontent.com/lucide-icons/lucide/main/icons/shield-alert.svg" width="90" alt="Prahari Logo" style="filter: drop-shadow(0px 4px 12px rgba(249,115,22,0.6));">
   
-  # 🛡️ PRAHARI: Safety Intelligence Platform
+  # 🛡️ PRAHARI: Enterprise Safety Intelligence Platform
   
-  **AI/NLP Engine for Detecting Serious Injury & Fatality (SIF) Precursors in HSSE Reports**  
+  **AI/NLP Engine to Detect Serious Injury & Fatality (SIF) Precursors in OIL's HSSE Reports**  
   *Smart India Hackathon 2026 · Problem Statement **26165** · **Oil India Limited***
 
   [![React](https://img.shields.io/badge/React_18-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://reactjs.org/)
   [![TypeScript](https://img.shields.io/badge/TypeScript-007ACC?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
   [![Gemini AI](https://img.shields.io/badge/Google_Gemini-1A73E8?style=for-the-badge&logo=google&logoColor=white)](https://deepmind.google/technologies/gemini/)
   [![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)](https://tailwindcss.com/)
+  [![Vite](https://img.shields.io/badge/Vite-5.1+-646CFF.svg)](https://vitejs.dev/)
 </div>
 
 <br/>
@@ -19,90 +20,107 @@
 <hr/>
 
 > [!IMPORTANT]
-> **SIH 2026 PROTOTYPE NOTICE**: This repository contains the Frontend React application and Edge AI integration prototype. It utilizes synthetic demo data and live API calls to Google Gemini for NLP analysis. It is designed to demonstrate the UI/UX, AI reasoning logic, and geospatial mapping capabilities for the hackathon presentation.
+> **SIH 2026 PROTOTYPE STATUS**: This repository contains the Frontend React application and Edge AI integration prototype. It utilizes synthetic demo state and live API calls to Google Gemini for NLP analysis. It is designed to demonstrate the UI/UX, AI reasoning logic, and geospatial mapping capabilities for the hackathon presentation. No backend database (like PostgreSQL) is used in this edge-deployable prototype.
 
 ---
 
-## 🚨 Executive Summary & Problem Framing
+## 🚨 The Core Concept: The Fatality Causality Disconnect
 
-Oil India Limited (OIL) collects thousands of Unsafe-Act / Unsafe-Condition (UA/UC) and Near-Miss observations. Currently, these reports are triaged manually. This suffers from the **Fatality Causality Disconnect**: global research proves that low-severity incidents do *not* share the same root causes as fatalities. Only **~20–25% of safety observations carry genuine SIF potential**.
+Large HSSE reporting systems contain substantial volumes of free-text Unsafe Act, Unsafe Condition, and Near-Miss narratives. Manual review creates a massive visibility gap: a report recorded as "Low" severity (like a slipped wrench) may actually describe a situation with the potential to cause a fatality (like a slipped wrench *from a 10m scaffold without drop netting*).
 
-**PRAHARI** is an intelligent AI/NLP platform specifically calibrated to ingest free-text safety reports, detect true SIF precursors using semantic reasoning, map them to the **IOGP Life-Saving Rules**, and visualize recurring risk patterns across physical site blueprints.
+Global research proves that **low-severity incidents do not share the same root causes as fatalities**.
+
+**PRAHARI** bridges this gap. It focuses on the combination of:
+> **High-energy exposure + failed, absent, or ineffective direct control**
+
+By leveraging zero-shot semantic reasoning, PRAHARI identifies the ~20-25% of reports that contain genuine fatal potential, allowing HSE teams to intervene before a catastrophe occurs.
 
 ---
 
-## 🌟 Key Highlights & Differentiators
+## ✨ What Prahari Actually Does
 
-| Feature | Generic Approach | **PRAHARI (Our Solution)** |
+Instead of relying on rigid keyword matching, PRAHARI uses a modern edge-based architecture and Generative AI to deliver explainable intelligence.
+
+1. **Analyzes unstructured "Hinglish" text**: Evaluates any free-text narrative using the Google Gemini LLM API, which understands complex context, poor grammar, and code-mixed languages common in Indian industrial operations.
+2. **Generates an Explainable Decision Matrix**: It doesn't just output a risk score. It explicitly outputs the **Energy Source**, **Barrier Failure**, and a plain-text **Decision Rationale** (why the AI flagged it).
+3. **Maps to IOGP Life-Saving Rules**: Automatically categorizes the incident under the 10 canonical global safety standards (e.g., LOTO, Confined Space, Line of Fire).
+4. **Predictive Shift Radar (Geospatial Mapping)**: Features a custom-built HTML5 Canvas **2D Thermal Blueprint Heatmap** that dynamically clusters SIF incidents over physical facility zones (e.g., Flare Stack, Tank Farm).
+5. **Interactive Recharts Analytics**: Real-time Radar and Pie charts distribute barrier failures and severity trends, explicitly showing where safety systems are degrading.
+6. **Human-in-the-Loop SWA**: AI shouldn't operate in a vacuum. Prahari features a **Stop Work Authority (SWA)** workflow where HSE engineers verify the AI's flag and explicitly trigger a system-wide toast notification.
+7. **Adaptive Theming**: Fully responsive light/dark mode that dynamically swaps map tile URLs and canvas blending modes to ensure readability in any environment.
+
+---
+
+## 🖥️ The 4 Dedicated Dashboard Screens
+
+Our platform is structured into four distinct, highly specialized operational views:
+
+| View | Purpose & Features |
+|---|---|
+| **1. Executive Dashboard** | The primary cockpit. Shows enterprise KPIs, SIF vs non-SIF ratio, and a priority alerts queue for immediate HSE triage. |
+| **2. AI Analyzer (Live NLP)** | The inspection studio. Paste a complex incident report, run the Gemini Classifier, and watch it extract Confidence Scores, IOGP Rules, and Barrier Failures in real-time. |
+| **3. Sites (Geospatial Radar)** | The physical mapping layer. Contains both a React-Leaflet Regional Map and an interactive 2D Thermal Blueprint to visualize risk concentration across the facility. |
+| **4. Analytics & Reports** | The statistical breakdown. Recharts-powered Radar and Pie charts displaying Barrier Failure dynamics, alongside a sticky-header data table of all processed reports. |
+
+---
+
+## 🧠 AI / Application Logic Breakdown
+
+Prahari is entirely serverless/edge-ready. Here is how the processing pipeline works deterministically under the hood:
+
+| # | Pipeline Stage | Algorithm / Method Used |
 |---|---|---|
-| **AI Architecture** | Keyword-matching / Regex | **Semantic NLP (Gemini)**: Understands context, Hinglish, and parses evidence directly into structured JSON. |
-| **IOGP Alignment** | Generic safety tips | **IOGP Life-Saving Rules (Report 459)**: Auto-tags 10 canonical rules (LOTO, Confined Space, etc.). |
-| **Explainability (XAI)** | Black-box risk scores | **Decision Rationale Matrix**: Explicitly outputs detected barriers, activities, and a plain-text "Why this matters". |
-| **Site Risk Mapping** | Basic tables | **Interactive 2D Thermal Blueprints**: Custom HTML5 Canvas heatmaps mapping risk directly to physical facility zones. |
-| **Human-in-the-Loop** | Fully automated | **SWA (Stop Work Authority) Workflow**: AI queues reports; HSE engineers verify and explicitly trigger intervention. |
+| 1 | **Data Ingestion** | React Local State & Context API manage mocked historical reports alongside live user inputs. |
+| 2 | **Prompt Engineering bounds** | Strict JSON-schema prompts force the Gemini API to return only structured data mapped to the 10 IOGP Life-Saving Rules, preventing hallucination. |
+| 3 | **Confidence Scoring** | The LLM derives a confidence percentage based on the clarity of the energy exposure and the explicitness of the barrier failure. |
+| 4 | **Theming & Map Rendering** | Leaflet maps dynamically swap Esri tile URLs (World_Light_Gray_Base vs World_Dark_Gray_Base); HTML5 Canvas uses mix-blend-mode for thermal heatmaps based on the active theme. |
+| 5 | **Human Feedback Loop** | The SWA (Stop Work Authority) button triggers a global React-Toastify event, simulating the lockdown of a dangerous zone. |
 
 ---
 
-## 🖥️ Hackathon Demonstration Flow (For Judges)
-
-1. **Dashboard Overview (Cockpit)**: Show the enterprise KPIs, SIF vs non-SIF ratio, and the priority alerts queue.
-2. **AI Analyzer (Live NLP)**: 
-   - Paste a complex, Hinglish incident report (e.g., *"Operator ne bypass switch on karke machinery open kar diya bina LOTO lagaye"*).
-   - Click **Run AI Classifier** and watch it instantly extract the 92% Confidence Score, assign the "Energy Isolation" Life-Saving Rule, and extract the barrier failure.
-3. **Sites & Geospatial Radar**: Navigate to the Sites tab to showcase the **Interactive 2D Site Blueprint**. Toggle between Light/Dark mode to show the custom thermal palette clustering SIF incidents over physical zones (e.g., Flare Stack, Tank Farm).
-4. **Analytics Radar**: Show the Recharts-powered distribution of barrier failures and severity distributions.
-5. **Human-in-the-Loop Intervention**: Click the red **Stop Work (SWA)** button on a critical report to trigger the immediate Toast notification banner, proving active system intervention.
-
----
-
-## 🏗️ System Architecture & Workflow
-
-To keep the application highly responsive and deployable on edge devices, PRAHARI utilizes a serverless-friendly React architecture communicating directly with LLM inference endpoints.
+## 🏗️ System Architecture 
 
 ```mermaid
 graph TD
-    subgraph 1. Data Ingestion
-        A[Safety Worker / Web UI] -->|Unstructured Text / Voice| B[React Application State]
-        C[CSV / Bulk Demo Data] --> B
+    subgraph 1. Edge Client
+        A[Safety Worker / Web UI] -->|Unstructured Text| B[React 18 / Vite Application]
+        B --> C[Local Context State Store]
     end
     
-    subgraph 2. Forecasting & Optimization (AI/NLP)
-        B --> D{Google Gemini NLP API}
-        D -->|Semantic Reasoning| E[JSON Structured Output]
-        E --> F[SIF vs Non-SIF Classification]
+    subgraph 2. Intelligence Layer (AI/NLP)
+        B -->|Fetch POST| D{Google Gemini NLP API}
+        D -->|Strict Prompt Engineering| E[JSON Structured Output]
+        E --> F[SIF Classification & Score]
         E --> G[IOGP Life-Saving Rule Tagger]
         E --> H[Barrier Failure Extraction]
     end
     
-    subgraph 3. Dashboard & Alerts
-        F --> I[React Context / Local Data Store]
-        G --> I
-        H --> I
-        I --> J[Live KPI Dashboard]
-        I --> K[2D Blueprint Thermal Heatmap]
-        I --> L[Radar & Distribution Analytics]
+    subgraph 3. Dashboard Visualization
+        F --> I[Cockpit KPIs]
+        G --> J[Radar Analytics]
+        H --> K[2D Thermal Blueprint Map]
     end
     
-    subgraph 4. Performance Verification
-        J --> M[Human-in-the-Loop Review]
-        M --> N[Verify SIF / Trigger SWA Notification]
+    subgraph 4. HSE Verification
+        I --> L[Human-in-the-Loop Review]
+        L --> M[Trigger SWA Notification]
     end
 ```
 
 ---
 
-## 🛡️ Judge Q&A & Defense Cheat-Sheet
+## 👨‍⚖️ SIH Judge Q&A & Defense Cheat-Sheet
 
 <details>
-<summary><b>Q1: "Why use an LLM (Gemini) instead of a traditional ML model like Logistic Regression?"</b></summary>
+<summary><b>Q1: "Convince me this isn't just a ChatGPT wrapper. Why use an LLM instead of standard ML?"</b></summary>
 <br/>
-<b>Answer:</b> Traditional ML relies heavily on rigid keyword matching and requires massive amounts of meticulously labeled historical data. In Indian industrial safety, reports are often written in highly contextual "Hinglish" or broken grammar. Generative AI provides <b>zero-shot semantic reasoning</b>. It understands that "checked the fire extinguisher" is safe, but "saw a spark near the valve" is critical—without needing to be explicitly trained on those exact phrases.
+<b>Answer:</b> Standard ML (like Logistic Regression) relies on rigid keyword matching. In industrial safety, context is everything. "Fire extinguisher was inspected" is safe, while "Open flame noticed near valve" is a critical hazard. Standard ML often creates false positives because both contain the word "fire." We use the LLM specifically for its <b>zero-shot semantic reasoning</b> over complex "Hinglish" and broken grammar, extracting the exact barrier failure without needing a massive, perfectly labeled historical dataset.
 </details>
 
 <details>
 <summary><b>Q2: "How do you prevent the AI from hallucinating fake safety rules or making bad decisions?"</b></summary>
 <br/>
-<b>Answer:</b> We enforce strict structural bounds on the AI. The LLM is prompted to output strictly formatted JSON constrained to the exact 10 IOGP Life-Saving Rules. Furthermore, the AI does <b>not</b> automatically execute penalties. It acts as a screening tool, generating a Confidence Score and queueing the report for our <b>Human-in-the-Loop</b> HSE validation.
+<b>Answer:</b> We enforce strict structural bounds on the AI. The LLM is explicitly prompted to output strictly formatted JSON constrained to the exact 10 IOGP Life-Saving Rules. Furthermore, the AI does <b>not</b> automatically execute penalties. It acts purely as a screening tool, generating a Confidence Score and queueing the report for our <b>Human-in-the-Loop</b> HSE validation.
 </details>
 
 <details>
@@ -117,7 +135,7 @@ graph TD
 
 - **Frontend**: React 18, TypeScript, Vite, Tailwind CSS, Framer Motion
 - **Data Visualization**: Recharts (Radar, Pie, Bar charts), HTML5 Canvas (Custom heatmaps), React-Leaflet
-- **NLP / AI**: Google Gemini API (`@google/generative-ai`), strict JSON-schema prompting
+- **NLP / AI**: Google Gemini API (@google/generative-ai)
 - **State Management**: React Context API & Hooks
 - **Deployment**: Vercel (Edge-ready)
 

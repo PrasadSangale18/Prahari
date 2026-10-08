@@ -15,16 +15,16 @@
 
 <br/>
 
-### 🔴 **[Live Enterprise Prototype Available Here: praheri.vercel.app](https://praheri.vercel.app/)**
+### 🔴 **[Live Enterprise Prototype Available Here: aiprahari.vercel.app](https://aiprahari.vercel.app/)**
 
 <hr/>
 
 > [!IMPORTANT]
-> **SIH 2026 PROTOTYPE STATUS**: This repository contains the Frontend React application and Edge AI integration prototype. It utilizes synthetic demo state and live API calls to Google Gemini for NLP analysis. It is designed to demonstrate the UI/UX, AI reasoning logic, and geospatial mapping capabilities for the hackathon presentation. No backend database (like PostgreSQL) is used in this edge-deployable prototype.
+> **SIH 2026 PROTOTYPE NOTICE**: This repository contains the Frontend React application and Edge AI integration prototype. It utilizes synthetic demo state and live API calls to Google Gemini for NLP analysis. It is designed to demonstrate the UI/UX, AI reasoning logic, and geospatial mapping capabilities for the hackathon presentation. No backend database (like PostgreSQL) is used in this edge-deployable prototype.
 
 ---
 
-## 🚨 The Core Concept: The Fatality Causality Disconnect
+## 1. 🚨 Executive Summary & Problem Framing
 
 Large HSSE reporting systems contain substantial volumes of free-text Unsafe Act, Unsafe Condition, and Near-Miss narratives. Manual review creates a massive visibility gap: a report recorded as "Low" severity (like a slipped wrench) may actually describe a situation with the potential to cause a fatality (like a slipped wrench *from a 10m scaffold without drop netting*).
 
@@ -37,48 +37,45 @@ By leveraging zero-shot semantic reasoning, PRAHARI identifies the ~20-25% of re
 
 ---
 
-## ✨ What Prahari Actually Does
+## 2. 🧠 Core Architectural Principles
 
-Instead of relying on rigid keyword matching, PRAHARI uses a modern edge-based architecture and Generative AI to deliver explainable intelligence.
+Unlike traditional ML approaches that rely on rigid keyword matching, Prahari is designed as a modern edge-based intelligence layer:
 
-1. **Analyzes unstructured "Hinglish" text**: Evaluates any free-text narrative using the Google Gemini LLM API, which understands complex context, poor grammar, and code-mixed languages common in Indian industrial operations.
-2. **Generates an Explainable Decision Matrix**: It doesn't just output a risk score. It explicitly outputs the **Energy Source**, **Barrier Failure**, and a plain-text **Decision Rationale** (why the AI flagged it).
-3. **Maps to IOGP Life-Saving Rules**: Automatically categorizes the incident under the 10 canonical global safety standards (e.g., LOTO, Confined Space, Line of Fire).
-4. **Predictive Shift Radar (Geospatial Mapping)**: Features a custom-built HTML5 Canvas **2D Thermal Blueprint Heatmap** that dynamically clusters SIF incidents over physical facility zones (e.g., Flare Stack, Tank Farm).
-5. **Interactive Recharts Analytics**: Real-time Radar and Pie charts distribute barrier failures and severity trends, explicitly showing where safety systems are degrading.
-6. **Human-in-the-Loop SWA**: AI shouldn't operate in a vacuum. Prahari features a **Stop Work Authority (SWA)** workflow where HSE engineers verify the AI's flag and explicitly trigger a system-wide toast notification.
-7. **Adaptive Theming**: Fully responsive light/dark mode that dynamically swaps map tile URLs and canvas blending modes to ensure readability in any environment.
+1. **LLM Extracts Facts, Not Decisions**: The Gemini API extracts structured evidence (Confidence Scores, IOGP Rules, Barrier Failures). It never autonomously executes penalties.
+2. **Serverless Edge-Ready State**: By managing data through React Context and Local State, the platform bypasses the need for heavy backend infrastructure, ensuring rapid deployment in remote fields.
+3. **Adaptive UI / UX**: Fully responsive Light/Dark modes dynamically swap Esri map tile URLs and HTML5 Canvas `mix-blend-mode` rendering for optimal visibility in any environment.
+4. **Human-in-the-Loop SWA**: AI shouldn't operate in a vacuum. Prahari features a **Stop Work Authority (SWA)** workflow where HSE engineers verify the AI's flag before triggering a global React-Toastify alert.
 
 ---
 
-## 🖥️ The 4 Dedicated Dashboard Screens
+## 3. 🖥️ The 4 Dedicated Dashboard Screens
 
 Our platform is structured into four distinct, highly specialized operational views:
 
 | View | Purpose & Features |
 |---|---|
-| **1. Executive Dashboard** | The primary cockpit. Shows enterprise KPIs, SIF vs non-SIF ratio, and a priority alerts queue for immediate HSE triage. |
+| **1. Executive Cockpit** | The primary dashboard. Shows enterprise KPIs, SIF vs non-SIF ratio, and a priority alerts queue for immediate HSE triage. |
 | **2. AI Analyzer (Live NLP)** | The inspection studio. Paste a complex incident report, run the Gemini Classifier, and watch it extract Confidence Scores, IOGP Rules, and Barrier Failures in real-time. |
 | **3. Sites (Geospatial Radar)** | The physical mapping layer. Contains both a React-Leaflet Regional Map and an interactive 2D Thermal Blueprint to visualize risk concentration across the facility. |
 | **4. Analytics & Reports** | The statistical breakdown. Recharts-powered Radar and Pie charts displaying Barrier Failure dynamics, alongside a sticky-header data table of all processed reports. |
 
 ---
 
-## 🧠 AI / Application Logic Breakdown
+## 4. ⚙️ AI / Application Logic Pipeline
 
-Prahari is entirely serverless/edge-ready. Here is how the processing pipeline works deterministically under the hood:
+Prahari operates entirely client-side, communicating directly with LLM inference endpoints. Here is the deterministic processing pipeline:
 
 | # | Pipeline Stage | Algorithm / Method Used |
 |---|---|---|
-| 1 | **Data Ingestion** | React Local State & Context API manage mocked historical reports alongside live user inputs. |
-| 2 | **Prompt Engineering bounds** | Strict JSON-schema prompts force the Gemini API to return only structured data mapped to the 10 IOGP Life-Saving Rules, preventing hallucination. |
+| 1 | **Data Ingestion** | `React Context API` manages mocked historical reports alongside live user inputs. |
+| 2 | **Prompt Engineering Bounds** | Strict `JSON-schema` prompts force the Gemini API to return only structured data mapped to the 10 IOGP Life-Saving Rules, preventing hallucination. |
 | 3 | **Confidence Scoring** | The LLM derives a confidence percentage based on the clarity of the energy exposure and the explicitness of the barrier failure. |
-| 4 | **Theming & Map Rendering** | Leaflet maps dynamically swap Esri tile URLs (World_Light_Gray_Base vs World_Dark_Gray_Base); HTML5 Canvas uses mix-blend-mode for thermal heatmaps based on the active theme. |
-| 5 | **Human Feedback Loop** | The SWA (Stop Work Authority) button triggers a global React-Toastify event, simulating the lockdown of a dangerous zone. |
+| 4 | **Thermal Map Rendering** | `HTML5 Canvas` uses programmatic X/Y coordinate mapping to dynamically cluster SIF incidents over physical facility zones (e.g., Flare Stack, Tank Farm). |
+| 5 | **Human Feedback Loop** | The SWA (Stop Work Authority) button triggers a `React-Toastify` global event, simulating the lockdown of a dangerous zone. |
 
 ---
 
-## 🏗️ System Architecture 
+## 5. 🏗️ System Architecture 
 
 ```mermaid
 graph TD
@@ -106,12 +103,6 @@ graph TD
         L --> M[Trigger SWA Notification]
     end
 ```
-
----
-
-## 🤝 Contributing & Team
-
-This platform is actively developed by **Team Code Geass (Team ID: COMP_5)** for the Smart India Hackathon 2026. 
 
 <div align="center">
   <br/>

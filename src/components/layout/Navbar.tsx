@@ -169,9 +169,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onDesktopMenuToggl
                 <span className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   Critical Precursor Alerts
                 </span>
-                <span className="text-[10px] font-mono text-red-400 bg-red-500/10 px-2 py-0.5 rounded border border-red-500/20">
-                  {notifications.length} High Priority
-                </span>
               </div>
 
               <div className="mt-3 space-y-2.5">

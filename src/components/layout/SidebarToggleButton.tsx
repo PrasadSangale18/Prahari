@@ -15,6 +15,7 @@ export const SidebarToggleButton: React.FC<SidebarToggleButtonProps> = ({
   onClick,
   onMouseEnter,
   onMouseLeave,
+  isOpen = false,
   isPinned = false,
   className = '',
   tooltipSide = 'bottom',
@@ -25,7 +26,7 @@ export const SidebarToggleButton: React.FC<SidebarToggleButtonProps> = ({
   // Detect Mac vs Windows/Linux
   const isMac = typeof window !== 'undefined' && /Mac|iPod|iPhone|iPad/.test(navigator.platform || '');
   const shortcutText = isMac ? '⌘+Shift+S' : 'Ctrl+Shift+S';
-  const labelText = isPinned ? 'Close sidebar' : 'Open sidebar';
+  const labelText = isPinned ? 'Close sidebar' : (isOpen ? 'Pin sidebar' : 'Open sidebar');
 
   const tooltipPositionClass = tooltipSide === 'right'
     ? 'left-full top-1/2 -translate-y-1/2 ml-2.5'

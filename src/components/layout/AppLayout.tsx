@@ -7,10 +7,21 @@ import { ReportDetailModal } from '../reports/ReportDetailModal';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  // Claude-style sidebar:
-  // Starts unpinned; moving cursor to toggle button or left edge automatically slides open sidebar.
-  // Removing cursor slides it back to normal. Clicking the button pins it permanently.
-  const [isPinned, setIsPinned] = useState(false);
+  // Claude/ChatGPT-style sidebar:
+  // Starts pinned (open) by default on desktop/laptop screens.
+  // When unpinned/collapsed, moving cursor to the toggle button or left edge automatically slides open sidebar.
+  // Removing cursor slides it back to collapsed. Clicking the button pins it open permanently.
+  const [isPinned, setIsPinned] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('prahari_sidebar_pinned');
+      if (saved !== null) {
+        return saved === 'true';
+      }
+      return window.innerWidth >= 1024;
+    }
+    return true;
+  });
+
   const [isHovered, setIsHovered] = useState(false);
   const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -26,11 +37,19 @@ export const AppLayout: React.FC = () => {
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
     hoverTimeoutRef.current = setTimeout(() => {
       setIsHovered(false);
-    }, 200);
+    }, 250);
   };
 
   const togglePin = () => {
-    setIsPinned(prev => !prev);
+    setIsPinned(prev => {
+      const next = !prev;
+      try {
+        localStorage.setItem('prahari_sidebar_pinned', String(next));
+      } catch (e) {
+        // ignore
+      }
+      return next;
+    });
   };
 
   // Visible if pinned OR hovered
@@ -42,7 +61,7 @@ export const AppLayout: React.FC = () => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (window.innerWidth >= 1024) {
-          setIsPinned(prev => !prev);
+          togglePin();
         } else {
           setSidebarOpen(prev => !prev);
         }
@@ -62,11 +81,12 @@ export const AppLayout: React.FC = () => {
         <div className="absolute bottom-[-10%] right-[-5%] w-[35rem] h-[35rem] bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-[100px] animate-pulse" style={{ animationDuration: '12s', animationDelay: '2s' }}></div>
       </div>
 
-      {/* Left Edge Hover Trigger (Claude-style hover zone) */}
+      {/* Left Edge Hover Trigger (Claude-style hover zone when unpinned) */}
       {!isPinned && (
         <div 
           onMouseEnter={handleMouseEnter}
-          className="hidden lg:block fixed left-0 top-0 bottom-0 w-3 z-40"
+          className="hidden lg:block fixed left-0 top-0 bottom-0 w-4 z-40 cursor-e-resize"
+          title="Hover to peek sidebar"
         />
       )}
 

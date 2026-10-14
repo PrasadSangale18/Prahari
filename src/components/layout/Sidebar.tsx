@@ -135,6 +135,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 <SidebarToggleButton 
                   onClick={onDesktopToggle} 
                   isOpen={isDesktopOpen} 
+                  isPinned={isPinned}
                   tooltipSide="right"
                 />
               </div>

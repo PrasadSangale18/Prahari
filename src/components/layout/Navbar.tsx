@@ -119,7 +119,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
         
         {/* Desktop Toggle Button */}
-        {onDesktopMenuToggle && (
+        {onDesktopMenuToggle && !isPinned && (
           <div className="hidden lg:flex">
             <SidebarToggleButton 
               onClick={onDesktopMenuToggle} 

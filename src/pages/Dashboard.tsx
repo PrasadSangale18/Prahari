@@ -70,10 +70,10 @@ export const Dashboard: React.FC = () => {
     { name: 'Jorhat', sif: 13, nonSif: 27 },
   ];
 
-  // SIF Risk Distribution (Recharts Donut) - Only SIF Potential and Non-SIF
+  // SIF Risk Distribution (Recharts Donut) - Synchronized with dynamic stats
   const riskDistributionData = [
-    { name: 'SIF Potential', value: 24, color: '#EF4444' },
-    { name: 'Non-SIF', value: 312, color: '#10B981' },
+    { name: 'SIF Potential', value: stats?.sifPotential ?? 25, color: '#EF4444' },
+    { name: 'Non-SIF', value: stats?.nonSif ?? 312, color: '#10B981' },
   ];
 
   // Life-Saving Rule Breakdown
@@ -287,7 +287,7 @@ export const Dashboard: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <MetricCard loading={loading}
           title="SIF Potential"
-          value={stats?.sifPotential ?? 24}
+          value={stats?.sifPotential ?? 25}
           trend={stats?.sifTrend ?? '+12.5%'}
           icon={AlertOctagon}
           colorScheme="red"
@@ -307,7 +307,7 @@ export const Dashboard: React.FC = () => {
 
         <MetricCard loading={loading}
           title="Total Reports"
-          value={stats?.totalReports ?? 423}
+          value={stats?.totalReports ?? 424}
           trend={stats?.totalTrend ?? '+15.7%'}
           icon={FileText}
           colorScheme="blue"
@@ -380,7 +380,7 @@ export const Dashboard: React.FC = () => {
           <div className="h-48 w-full relative my-2">
             {/* Center Donut Label */}
             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-              <span className="text-xl font-bold font-mono text-slate-900 dark:text-white">423</span>
+              <span className="text-xl font-bold font-mono text-slate-900 dark:text-white">{stats?.totalReports ?? 424}</span>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider">Reports</span>
             </div>
             <ResponsiveContainer width="100%" height="100%">

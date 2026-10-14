@@ -25,10 +25,20 @@ import { useSafety } from '../../context/SafetyContext';
 interface NavbarProps {
   onMenuToggle: () => void;
   onDesktopMenuToggle?: () => void;
+  onDesktopMouseEnter?: () => void;
+  onDesktopMouseLeave?: () => void;
   isDesktopOpen?: boolean;
+  isPinned?: boolean;
 }
 
-export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onDesktopMenuToggle, isDesktopOpen = true }) => {
+export const Navbar: React.FC<NavbarProps> = ({ 
+  onMenuToggle, 
+  onDesktopMenuToggle, 
+  onDesktopMouseEnter,
+  onDesktopMouseLeave,
+  isDesktopOpen = true,
+  isPinned = false 
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const { isDarkMode, toggleDarkMode, user, logout, unreadAlertCount, addToast } = useSafety();
@@ -113,7 +123,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onDesktopMenuToggl
           <div className="hidden lg:flex">
             <SidebarToggleButton 
               onClick={onDesktopMenuToggle} 
+              onMouseEnter={onDesktopMouseEnter}
+              onMouseLeave={onDesktopMouseLeave}
               isOpen={isDesktopOpen}
+              isPinned={isPinned}
             />
           </div>
         )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
@@ -7,15 +7,42 @@ import { ReportDetailModal } from '../reports/ReportDetailModal';
 
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  // Claude-style sidebar:
+  // Starts unpinned; moving cursor to toggle button or left edge automatically slides open sidebar.
+  // Removing cursor slides it back to normal. Clicking the button pins it permanently.
+  const [isPinned, setIsPinned] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
+  const hoverTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Global Keyboard Shortcut: Ctrl+Shift+S (or Cmd+Shift+S on Mac) to toggle sidebar
+  const handleMouseEnter = () => {
+    if (hoverTimeoutRef.current) {
+      clearTimeout(hoverTimeoutRef.current);
+      hoverTimeoutRef.current = null;
+    }
+    setIsHovered(true);
+  };
+
+  const handleMouseLeave = () => {
+    if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    hoverTimeoutRef.current = setTimeout(() => {
+      setIsHovered(false);
+    }, 200);
+  };
+
+  const togglePin = () => {
+    setIsPinned(prev => !prev);
+  };
+
+  // Visible if pinned OR hovered
+  const isDesktopVisible = isPinned || isHovered;
+
+  // Global Keyboard Shortcut: Ctrl+Shift+S (or Cmd+Shift+S on Mac) to toggle pinning
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's') {
         e.preventDefault();
         if (window.innerWidth >= 1024) {
-          setDesktopSidebarOpen(prev => !prev);
+          setIsPinned(prev => !prev);
         } else {
           setSidebarOpen(prev => !prev);
         }
@@ -35,22 +62,36 @@ export const AppLayout: React.FC = () => {
         <div className="absolute bottom-[-10%] right-[-5%] w-[35rem] h-[35rem] bg-indigo-500/10 dark:bg-indigo-500/5 rounded-full blur-[100px] animate-pulse" style={{ animationDuration: '12s', animationDelay: '2s' }}></div>
       </div>
 
+      {/* Left Edge Hover Trigger (Claude-style hover zone) */}
+      {!isPinned && (
+        <div 
+          onMouseEnter={handleMouseEnter}
+          className="hidden lg:block fixed left-0 top-0 bottom-0 w-3 z-40"
+        />
+      )}
+
       <div className="relative z-10 flex flex-col min-h-screen">
         {/* Sidebar Navigation */}
         <Sidebar 
           isOpen={sidebarOpen} 
           onClose={() => setSidebarOpen(false)} 
-          isDesktopOpen={desktopSidebarOpen}
-          onDesktopToggle={() => setDesktopSidebarOpen(!desktopSidebarOpen)}
+          isDesktopOpen={isDesktopVisible}
+          isPinned={isPinned}
+          onDesktopToggle={togglePin}
+          onMouseEnter={handleMouseEnter}
+          onMouseLeave={handleMouseLeave}
         />
 
         {/* Main Content Area */}
-        <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ease-in-out ${desktopSidebarOpen ? 'lg:pl-64' : 'lg:pl-0'}`}>
+        <div className={`flex flex-col flex-1 min-w-0 transition-all duration-300 ease-in-out ${isPinned ? 'lg:pl-64' : 'lg:pl-0'}`}>
           {/* Top Navbar */}
           <Navbar 
             onMenuToggle={() => setSidebarOpen(!sidebarOpen)} 
-            onDesktopMenuToggle={() => setDesktopSidebarOpen(!desktopSidebarOpen)}
-            isDesktopOpen={desktopSidebarOpen}
+            onDesktopMenuToggle={togglePin}
+            onDesktopMouseEnter={handleMouseEnter}
+            onDesktopMouseLeave={handleMouseLeave}
+            isDesktopOpen={isDesktopVisible}
+            isPinned={isPinned}
           />
 
           {/* Page Main Content */}

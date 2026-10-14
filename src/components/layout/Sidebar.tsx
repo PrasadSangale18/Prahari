@@ -26,9 +26,12 @@ interface SidebarProps {
   isOpen: boolean;
   onClose: () => void;
   isDesktopOpen?: boolean;
+  isPinned?: boolean;
+  onMouseEnter?: () => void;
+  onMouseLeave?: () => void;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen = true, onDesktopToggle }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen = true, isPinned = false, onDesktopToggle, onMouseEnter, onMouseLeave }) => {
   const mainNavItems = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard },
     { name: 'Safety Reports', path: '/reports', icon: FileSpreadsheet },
@@ -54,9 +57,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen
 
       {/* Sidebar container */}
       <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-white lg:bg-white/80 dark:bg-[#0A0E14] lg:dark:bg-[#0A0E14]/80 backdrop-blur-xl border-r border-slate-200 dark:border-dark-border flex flex-col transition-transform duration-300 ease-in-out ${
+        onMouseEnter={onMouseEnter}
+        onMouseLeave={onMouseLeave}
+        className={`fixed top-0 bottom-0 left-0 z-50 w-64 bg-white/95 lg:bg-white/90 dark:bg-[#0A0E14]/95 lg:dark:bg-[#0A0E14]/90 backdrop-blur-xl border-r border-slate-200 dark:border-dark-border flex flex-col transition-all duration-300 ease-in-out ${
           isOpen ? 'translate-x-0' : '-translate-x-full'
-        } ${isDesktopOpen ? 'lg:translate-x-0' : 'lg:-translate-x-full'}`}
+        } ${isDesktopOpen ? 'lg:translate-x-0 shadow-2xl' : 'lg:-translate-x-full'}`}
       >
         {/* Brand Header */}
         <div className="h-16 flex items-center justify-between px-5 border-b border-slate-200 dark:border-dark-border/80 bg-transparent">

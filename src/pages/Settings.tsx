@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Save, User, Cpu, Bell, Shield, Radio } from 'lucide-react';
 import { mockSites } from '../data/mockSites';
 import { useSafety } from '../context/SafetyContext';
@@ -43,29 +44,39 @@ const ConfidenceSlider = ({ value, onChange }: { value: number; onChange: (v: nu
 };
 
 export const Settings = () => {
+  const navigate = useNavigate();
   const { user, setUser, systemSettings, setSystemSettings, addToast } = useSafety();
   const [activeTab, setActiveTab] = useState('profile');
   const [formData, setFormData] = useState({
-    name: user?.name || '',
-    email: user?.email || '',
-    department: user?.department || '',
-    role: user?.role || ''
+    name: user?.name || 'Prasad Sangale',
+    email: user?.email || 'prasadsangale@oilindia.in',
+    department: user?.department || 'HSE & Process Risk Management',
+    role: user?.role || 'Chief HSE Superintendent',
+    site: user?.site || 'Duliajan Central Processing Facility (OIL-DJN-CPF)'
   });
   
   const [settingsData, setSettingsData] = useState(systemSettings);
 
   const handleSave = () => {
-    if (user) {
-      setUser({
-        ...user,
-        name: formData.name,
-        email: formData.email,
-        department: formData.department,
-        role: formData.role
-      });
-      setSystemSettings(settingsData);
-      addToast('Settings Saved', 'Your preferences and AI configuration have been updated.', 'success');
+    const updatedUser = {
+      name: formData.name.trim() || 'Prasad Sangale',
+      email: formData.email.trim() || 'prasadsangale@oilindia.in',
+      department: formData.department.trim() || 'HSE & Process Risk Management',
+      role: formData.role || 'Chief HSE Superintendent',
+      badgeId: user?.badgeId || 'OIL-HSE-8834',
+      site: formData.site || 'Duliajan Central Processing Facility (OIL-DJN-CPF)'
+    };
+
+    setUser(updatedUser);
+    try {
+      localStorage.setItem('prahari_user', JSON.stringify(updatedUser));
+    } catch {
+      // ignore
     }
+
+    setSystemSettings(settingsData);
+    addToast('Settings Saved', 'Your preferences have been saved successfully.', 'success');
+    navigate('/');
   };
 
   const tabs = [
@@ -121,9 +132,13 @@ export const Settings = () => {
         </div>
         <div className="space-y-2 md:col-span-2">
           <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Primary Site Assignment</label>
-          <select className="w-full bg-white dark:bg-[#0A0F1C] border border-slate-300 dark:border-slate-700 rounded-lg px-4 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500">
+          <select 
+            className="w-full bg-white dark:bg-[#0A0F1C] border border-slate-300 dark:border-slate-700 rounded-lg px-4 py-2 text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+            value={formData.site}
+            onChange={(e) => setFormData({...formData, site: e.target.value})}
+          >
             {mockSites.map(site => (
-              <option key={site.id} value={site.id}>{site.name} ({site.code})</option>
+              <option key={site.id} value={`${site.name} (${site.code})`}>{site.name} ({site.code})</option>
             ))}
           </select>
         </div>
@@ -164,7 +179,6 @@ export const Settings = () => {
           </div>
           <Toggle value={settingsData.smsBroadcast} onChange={(v) => setSettingsData({...settingsData, smsBroadcast: v})} />
         </div>
-        
       </div>
     </div>
   );
@@ -243,7 +257,7 @@ export const Settings = () => {
         </div>
         <button 
           onClick={handleSave}
-          className="flex items-center gap-2 px-6 py-2 bg-emerald-500 hover:bg-emerald-600 text-white rounded-lg font-medium transition-colors shadow-lg shadow-emerald-500/20"
+          className="flex items-center gap-2 px-6 py-2.5 bg-emerald-500 hover:bg-emerald-600 active:scale-95 text-white rounded-xl font-medium transition-all shadow-lg shadow-emerald-500/20 cursor-pointer"
         >
           <Save className="w-4 h-4" />
           SAVE CHANGES
@@ -260,7 +274,7 @@ export const Settings = () => {
                 onClick={() => setActiveTab(tab.id)}
                 className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl transition-all ${
                   activeTab === tab.id
-                    ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20'
+                    ? 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 shadow-xs'
                     : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-200 border border-transparent'
                 }`}
               >

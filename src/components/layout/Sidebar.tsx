@@ -17,7 +17,7 @@ import {
   BookOpen,
   Layers,
   Building2,
-  ChevronsUpDown,
+  ChevronDown,
   LogOut
 } from 'lucide-react';
 
@@ -193,7 +193,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div className="p-3 border-t border-slate-200 dark:border-dark-border/80 bg-slate-50/60 dark:bg-[#0c1017]/80 backdrop-blur-sm relative shrink-0" ref={userMenuRef}>
           {/* Popover Menu (Upward) */}
           {showUserMenu && (
-            <div className="absolute bottom-full left-3 right-3 mb-2 rounded-2xl bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border shadow-[0_10px_38px_-10px_rgba(22,23,24,0.35),0_10px_20px_-15px_rgba(22,23,24,0.2)] p-2 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
+            <div className="absolute bottom-full left-3 w-80 max-w-[calc(100vw-24px)] mb-2.5 rounded-2xl bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border shadow-[0_20px_50px_rgba(0,0,0,0.18)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.6)] p-2.5 z-50 animate-in fade-in slide-in-from-bottom-2 duration-150">
               {/* User Bio Header */}
               <div className="p-3 flex items-center gap-3 border-b border-slate-200 dark:border-dark-border/80">
                 <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-sm shadow-inner shrink-0">
@@ -276,7 +276,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 {user?.role || 'Chief HSE Superintendent'}
               </span>
             </div>
-            <ChevronsUpDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 shrink-0 transition-colors" />
+            <ChevronDown className="w-4 h-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 shrink-0 transition-colors" />
           </button>
         </div>
       </aside>

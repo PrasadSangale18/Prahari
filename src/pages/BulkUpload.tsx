@@ -1,6 +1,7 @@
 import React, { useState, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { mockReports } from '../data/mockReports';
+import { reportStorage } from '../services/reportStorage';
 import { UploadCloud, FileSpreadsheet, Download, AlertTriangle, ShieldCheck, CheckCircle2, X, FileText, Loader2, ArrowRight } from 'lucide-react';
 import { PageHeader } from '../components/common/PageHeader';
 import { api } from '../services/api';
@@ -11,7 +12,7 @@ import { Badge } from '../components/common/Badge';
 type UploadStage = 'idle' | 'uploading' | 'complete';
 
 export const BulkUpload: React.FC = () => {
-  const { addToast } = useSafety();
+  const { addToast, triggerRefresh } = useSafety();
   const navigate = useNavigate();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -91,7 +92,7 @@ export const BulkUpload: React.FC = () => {
   };
 
   
-  const handleCommitToReports = () => {
+  const handleCommitToReports = async () => {
     if (!results || results.records.length === 0) return;
     
     // Transform BulkUploadRecords to SafetyReports and prepend to mockReports
@@ -115,9 +116,10 @@ export const BulkUpload: React.FC = () => {
       priority: r.prediction === 'SIF-Potential' ? 'P1 - Critical' : 'P4 - Low' as any
     }));
 
-    mockReports.unshift(...newReports);
+    await reportStorage.saveMultipleReports(newReports as any);
+    triggerRefresh();
     
-    addToast('Success', `${newReports.length} records pushed to the safety database.`, 'success');
+    addToast('Success', `${newReports.length} records pushed permanently to the safety database.`, 'success');
     navigate('/reports');
   };
 

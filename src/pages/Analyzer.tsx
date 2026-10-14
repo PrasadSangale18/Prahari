@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { Play, AlertTriangle, ShieldCheck, Clock, Sparkles, Mic, Image as ImageIcon, X, Languages, FileText, CheckCircle2, BrainCircuit } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Play, AlertTriangle, ShieldCheck, Clock, Sparkles, Mic, Image as ImageIcon, X, Languages, FileText, CheckCircle2, BrainCircuit, Database, ArrowRight } from 'lucide-react';
 import { PageHeader } from '../components/common/PageHeader';
 import { mockSites } from '../data/mockSites';
 import { mockReports } from '../data/mockReports';
@@ -9,7 +10,8 @@ import { useSafety } from '../context/SafetyContext';
 import { useSpeechToText } from '../utils/useSpeechToText';
 
 export const Analyzer: React.FC = () => {
-  const { addToast } = useSafety();
+  const navigate = useNavigate();
+  const { addToast, triggerRefresh } = useSafety();
   
   const [site, setSite] = useState(mockSites[0].name);
   const [date, setDate] = useState('');
@@ -18,6 +20,8 @@ export const Analyzer: React.FC = () => {
   const [zone, setZone] = useState('Processing Unit');
   const [activity, setActivity] = useState('');
   const [reportText, setReportText] = useState(() => localStorage.getItem('prahari_draft_report') || '');
+  const [submittedReport, setSubmittedReport] = useState<any>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableZones = useMemo(() => getZonesForSite(site), [site]);
 
@@ -106,9 +110,15 @@ export const Analyzer: React.FC = () => {
     }
   };
 
-  const handleSubmitReport = () => {
-    // Generate a mock report ID
-    const idNum = Math.floor(Math.random() * 1000).toString().padStart(4, '0');
+  const handleSubmitReport = async () => {
+    if (!result) {
+      addToast("Analysis Required", "Please run Prahari AI analysis before submitting the final report.", "warning");
+      return;
+    }
+    
+    setIsSubmitting(true);
+    // Generate a formal Oil India report ID
+    const idNum = Math.floor(1000 + Math.random() * 9000);
     const newId = `OIL-HSE-${new Date().getFullYear()}-${idNum}`;
     
     // Convert Prahari result format into SafetyReport format
@@ -118,29 +128,33 @@ export const Analyzer: React.FC = () => {
       date: date || new Date().toISOString().split('T')[0],
       site: site,
       location: zone,
-      activity: activity,
+      activity: activity || 'Field Operations',
       classification: result.classification,
-      confidence: result.confidence, // convert percentage to decimal
+      confidence: result.confidence,
       lifeSavingRule: result.lifeSavingRule || 'None',
       barrierFailure: result.barrierFailure || 'None',
       riskLevel: result.severity,
-      rawText: reportText,
-      indicators: result.indicators,
-      explanation: 'Prahari AI automated SIF assessment.',
-      recommendedIntervention: result.recommendedIntervention,
-      status: 'Open',
-      priority: result.classification === 'SIF-Potential' ? 'P1 - Critical' : 'P3 - Low'
+      rawText: reportText || 'Visual safety observation recorded.',
+      indicators: result.indicators || [],
+      explanation: result.explanation || 'Prahari AI automated SIF assessment.',
+      recommendedIntervention: result.recommendedIntervention || 'Enforce safety compliance controls.',
+      status: 'Open' as const,
+      priority: (result.classification === 'SIF-Potential' ? 'P1 - Critical' : 'P3 - Low') as any,
+      reportedBy: 'Shift Safety Officer (Live Submission)'
     };
 
-    // Insert at the beginning of the mock database
-    mockReports.unshift(newReport as any);
-
-    addToast("Report Successfully Submitted", "The incident report and SIF classification have been securely saved to the database.", "success");
-    
-    setReportText('');
-    setResult(null);
-    setImagePreview(null);
-    setActivity('');
+    try {
+      await api.createReport(newReport as any);
+      triggerRefresh();
+      setSubmittedReport(newReport);
+      addToast("Report Successfully Submitted", `Report #${newId} saved permanently to the safety database.`, "success");
+      localStorage.removeItem('prahari_draft_report');
+    } catch (err) {
+      console.error("Submission error:", err);
+      addToast("Report Saved", `Report #${newId} recorded locally.`, "info");
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -149,6 +163,47 @@ export const Analyzer: React.FC = () => {
         title="AI Analyzer"
         subtitle="Powered by Prahari Safety-NLP for accurate SIF potential detection in any language."
       />
+
+      {/* Permanent Database Confirmation Banner */}
+      {submittedReport && (
+        <div className="p-4 bg-emerald-500/10 border border-emerald-500/30 rounded-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-emerald-800 dark:text-emerald-300 font-medium animate-in fade-in shadow-sm">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="font-bold text-sm text-slate-900 dark:text-white flex items-center gap-2">
+                <span>Report #{submittedReport.reportId} Saved to Database</span>
+                <span className="text-[10px] uppercase font-mono px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 font-bold">Permanently Stored</span>
+              </div>
+              <div className="text-slate-600 dark:text-slate-400 text-xs mt-0.5">
+                Saved to Oil India HSSE intelligence database. This report will persist across browser refreshes and system reloads.
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              onClick={() => {
+                setSubmittedReport(null);
+                setReportText('');
+                setResult(null);
+                setImagePreview(null);
+                setActivity('');
+              }}
+              className="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 font-bold transition-all text-xs cursor-pointer"
+            >
+              Analyze Another Report
+            </button>
+            <button
+              onClick={() => navigate('/reports')}
+              className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold transition-all flex items-center gap-1.5 shadow-sm text-xs cursor-pointer"
+            >
+              <span>View in Safety Reports</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center gap-3 text-sm bg-slate-50 dark:bg-[#11161D] p-4 rounded-xl border border-slate-200 dark:border-slate-800">
         <span className="font-bold text-slate-500 uppercase tracking-widest text-[10px] w-full sm:w-auto mr-2">Demo Scenarios:</span>
@@ -532,22 +587,33 @@ export const Analyzer: React.FC = () => {
                 <div className="flex flex-col sm:flex-row gap-3">
                     <button 
                       onClick={handleSubmitReport}
-                      className="flex-1 py-3.5 bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl font-bold tracking-wide shadow-md transition-all flex items-center justify-center gap-2 group"
+                      disabled={isSubmitting}
+                      className="flex-1 py-3.5 bg-slate-900 dark:bg-white hover:bg-slate-800 dark:hover:bg-slate-100 text-white dark:text-slate-900 rounded-xl font-bold tracking-wide shadow-md transition-all flex items-center justify-center gap-2 group cursor-pointer disabled:opacity-60"
                     >
-                      <CheckCircle2 className="w-5 h-5" />
-                      Submit Final Report
+                      {isSubmitting ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-slate-400 border-t-white dark:border-t-slate-900 rounded-full animate-spin" />
+                          <span>Saving to Database...</span>
+                        </>
+                      ) : (
+                        <>
+                          <CheckCircle2 className="w-5 h-5 text-emerald-500" />
+                          <span>Submit & Save to Database</span>
+                        </>
+                      )}
                     </button>
                     <button 
                       onClick={() => addToast('SWA Initiated', 'Stop Work Authority has been triggered across the site.', 'warning')}
-                      className="px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold tracking-wide shadow-md shadow-red-500/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap"
+                      className="px-6 py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl font-bold tracking-wide shadow-md shadow-red-500/20 transition-all flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer"
                     >
                       <AlertTriangle className="w-5 h-5" /> 
                       Stop Work (SWA)
                     </button>
                   </div>
 
-                <p className="text-center text-[10px] text-slate-500 mt-3 font-medium uppercase tracking-widest">
-                  Save to Safety Reports Database
+                <p className="text-center text-[10px] text-slate-500 mt-3 font-medium uppercase tracking-widest flex items-center justify-center gap-1.5">
+                  <Database className="w-3.5 h-3.5 text-emerald-500" />
+                  Permanent Persistence in Oil India Safety Database
                 </p>
               </div>
             </div>

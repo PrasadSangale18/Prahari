@@ -10,6 +10,7 @@ import {
 import { mockReports } from '../data/mockReports';
 import { mockSites } from '../data/mockSites';
 import { mockBarrierFailures } from '../data/mockBarrierFailures';
+import { reportStorage } from './reportStorage';
 
 // Simulated network latency
 const delay = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -76,10 +77,10 @@ export const api = {
   },
 
   /**
-   * Save an analyzed narrative to the mock report database
+   * Save an analyzed narrative to the safety report database permanently
    */
   async saveAnalysisAsReport(rawText: string, analysis: AIAnalysisResult): Promise<SafetyReport> {
-    await delay(300);
+    await delay(200);
     const idNum = Math.floor(Math.random() * 1000).toString().padStart(4, '0');
     const newReport: SafetyReport = {
       id: `OIL-HSE-${new Date().getFullYear()}-${idNum}`,
@@ -101,8 +102,16 @@ export const api = {
       priority: 'P1 - Critical'
     };
     
-    mockReports.unshift(newReport);
+    await reportStorage.saveReport(newReport);
     return newReport;
+  },
+
+  /**
+   * Save a newly submitted SafetyReport object to database permanently
+   */
+  async createReport(report: SafetyReport): Promise<SafetyReport> {
+    await delay(150);
+    return await reportStorage.saveReport(report);
   },
 
   /**
@@ -212,35 +221,24 @@ export const api = {
    * Fetch all safety reports with optional filters
    */
   async deleteReport(id: string): Promise<boolean> {
-    await delay(200);
-    const idx = mockReports.findIndex(r => r.id === id);
-    if (idx !== -1) {
-      mockReports.splice(idx, 1);
-      return true;
-    }
-    return false;
+    await delay(150);
+    return await reportStorage.deleteReport(id);
   },
 
   async completeReport(id: string): Promise<boolean> {
-    await delay(200);
-    const report = mockReports.find(r => r.id === id);
-    if (report) {
-      report.status = 'Closed';
-      report.actionTaken = 'Fast-tracked completion from dashboard';
-      return true;
-    }
-    return false;
+    await delay(150);
+    return await reportStorage.updateReport(id, {
+      status: 'Closed',
+      actionTaken: 'Fast-tracked completion from dashboard'
+    });
   },
 
   async updateReportAction(id: string, actionTaken: string): Promise<boolean> {
-    await delay(200);
-    const report = mockReports.find(r => r.id === id);
-    if (report) {
-      report.status = 'Closed';
-      report.actionTaken = actionTaken;
-      return true;
-    }
-    return false;
+    await delay(150);
+    return await reportStorage.updateReport(id, {
+      status: 'Closed',
+      actionTaken
+    });
   },
 
   async getReports(filters?: {
@@ -249,8 +247,8 @@ export const api = {
     site?: string;
     rule?: string;
   }): Promise<SafetyReport[]> {
-    await delay(250);
-    let results = [...mockReports];
+    await delay(150);
+    let results = [...reportStorage.getActiveReports()];
 
     if (filters?.search) {
       const q = filters.search.toLowerCase();
@@ -290,24 +288,21 @@ export const api = {
    * Fetch top-level dashboard KPIs
    */
   async getDashboardStats(_timeframe: string = '30d'): Promise<DashboardStats> {
-    await delay(150);
-    // Base static values from mock design
-    let sifPotential = 24;
+    await delay(100);
+    const custom = reportStorage.getCustomReports();
+
+    let sifPotential = 25;
     let highRisk = 87;
     let nonSif = 312;
-    let totalReports = 423;
+    let totalReports = 424;
 
-    // Calculate dynamically added reports from mockReports array
-    // The original mockReports length is 105.
-    if (mockReports.length > 105) {
-      const added = mockReports.slice(0, mockReports.length - 105);
-      added.forEach(r => {
-        totalReports++;
-        if (r.classification === 'SIF-Potential') sifPotential++;
-        else if (r.riskLevel === 'High') highRisk++;
-        else nonSif++;
-      });
-    }
+    // Dynamically increment counters for custom submitted reports
+    custom.forEach(r => {
+      totalReports++;
+      if (r.classification === 'SIF-Potential') sifPotential++;
+      else if (r.riskLevel === 'High' || r.riskLevel === 'Critical') highRisk++;
+      else nonSif++;
+    });
 
     return {
       sifPotential,

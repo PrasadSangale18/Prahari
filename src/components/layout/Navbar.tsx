@@ -227,7 +227,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         {/* User Profile Avatar / Menu */}
-        <div className="relative" ref={userMenuRef}>
+        <div className="relative lg:hidden" ref={userMenuRef}>
           <button
             onClick={() => {
               setShowUserMenu(!showUserMenu);
@@ -305,3 +305,4 @@ export const Navbar: React.FC<NavbarProps> = ({
     </header>
   );
 };
+

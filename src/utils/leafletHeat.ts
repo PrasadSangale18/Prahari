@@ -108,6 +108,8 @@ L.HeatLayer = (L.Layer ? L.Layer : L.Class).extend({
             map._panes.overlayPane.appendChild(this._canvas);
         }
         map.on('moveend', this._reset, this);
+        map.on('resize', this._reset, this);
+        map.on('viewreset', this._reset, this);
         if (map.options.zoomAnimation && L.Browser.any3d) {
             map.on('zoomanim', this._animateZoom, this);
         }
@@ -120,6 +122,8 @@ L.HeatLayer = (L.Layer ? L.Layer : L.Class).extend({
             map.getPanes().overlayPane.removeChild(this._canvas);
         }
         map.off('moveend', this._reset, this);
+        map.off('resize', this._reset, this);
+        map.off('viewreset', this._reset, this);
         if (map.options.zoomAnimation) {
             map.off('zoomanim', this._animateZoom, this);
         }

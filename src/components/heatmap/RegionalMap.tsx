@@ -1,5 +1,5 @@
 import React from 'react';
-import { MapContainer, TileLayer, Marker, Tooltip, Circle, useMapEvents } from 'react-leaflet';
+import { MapContainer, TileLayer, Marker, Tooltip, Circle, useMapEvents, useMap } from 'react-leaflet';
 import * as L from 'leaflet';
 import { mockSites } from '../../data/mockSites';
 import { SiteSafetyProfile } from '../../types/safety';
@@ -137,13 +137,50 @@ const MapContents = ({ onSiteClick, isDarkMode }: { onSiteClick: (site: SiteSafe
 };
 
 
+const MapResizer = () => {
+  const map = useMap();
+
+  React.useEffect(() => {
+    if (!map) return;
+
+    map.invalidateSize();
+    const t1 = setTimeout(() => map.invalidateSize(), 150);
+    const t2 = setTimeout(() => map.invalidateSize(), 400);
+    const t3 = setTimeout(() => map.invalidateSize(), 800);
+
+    const container = map.getContainer();
+    let ro: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined' && container) {
+      ro = new ResizeObserver(() => {
+        map.invalidateSize();
+      });
+      ro.observe(container);
+    }
+
+    const onResize = () => map.invalidateSize();
+    window.addEventListener('resize', onResize);
+    window.addEventListener('orientationchange', onResize);
+
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+      if (ro) ro.disconnect();
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('orientationchange', onResize);
+    };
+  }, [map]);
+
+  return null;
+};
+
 export const RegionalMap: React.FC<RegionalMapProps> = ({ onSiteClick }) => {
   const { isDarkMode } = useSafety();
   // Centered over Assam oilfields
   const centerPosition: [number, number] = [27.2, 95.15];
 
   return (
-    <div className="relative w-full aspect-[4/3] md:aspect-video min-h-[500px] bg-[#0A0F1C] rounded-2xl border border-slate-700 overflow-hidden isolate shadow-2xl z-0">
+    <div className="relative w-full aspect-[4/3] md:aspect-video min-h-[420px] sm:min-h-[500px] bg-[#0A0F1C] rounded-2xl border border-slate-700 overflow-hidden isolate shadow-2xl z-0">
       <style>{`
         .dark-map-tiles {
           filter: invert(100%) hue-rotate(180deg) brightness(85%) contrast(110%);
@@ -162,6 +199,7 @@ export const RegionalMap: React.FC<RegionalMapProps> = ({ onSiteClick }) => {
         .leaflet-tooltip-right.dark-tooltip:before { border-right-color: #334155 !important; }
       `}</style>
       <MapContainer center={centerPosition} zoom={8.5} zoomSnap={0.5} minZoom={6} maxZoom={18} scrollWheelZoom={true} className="w-full h-full z-0" style={{ background: '#0A0F1C' }}>
+        <MapResizer />
         <TileLayer key={isDarkMode ? "dark" : "light"}
           attribution='Tiles &copy; Esri &mdash; Esri, DeLorme, NAVTEQ'
           url={isDarkMode ? "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}" : "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}"}
@@ -176,14 +214,12 @@ export const RegionalMap: React.FC<RegionalMapProps> = ({ onSiteClick }) => {
           maxZoom={18}
         />
         
-
-
         <MapContents onSiteClick={onSiteClick} isDarkMode={isDarkMode} />
       </MapContainer>
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-[400] flex items-center gap-3 bg-[#0B0F19]/90 backdrop-blur-md px-4 py-2 rounded-full border border-slate-700/50 shadow-2xl whitespace-nowrap">
-        <span className="text-[10px] font-black text-slate-300 tracking-[0.1em] uppercase">LOW SIF DENSITY</span>
-        <div className="w-32 sm:w-48 h-2 rounded-full" style={{ background: 'linear-gradient(90deg, #0022ff 0%, #00ffff 30%, #00ff00 60%, #ffff00 85%, #ff0000 100%)' }}></div>
-        <span className="text-[10px] font-black text-slate-300 tracking-[0.1em] uppercase">HIGH SIF DENSITY</span>
+      <div className="absolute bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[400] flex items-center gap-2 sm:gap-3 bg-[#0B0F19]/90 backdrop-blur-md px-3 sm:px-4 py-1.5 sm:py-2 rounded-full border border-slate-700/50 shadow-2xl whitespace-nowrap max-w-[95%]">
+        <span className="text-[9px] sm:text-[10px] font-black text-slate-300 tracking-[0.05em] sm:tracking-[0.1em] uppercase">LOW SIF DENSITY</span>
+        <div className="w-24 sm:w-48 h-2 rounded-full shrink-0" style={{ background: 'linear-gradient(90deg, #0022ff 0%, #00ffff 30%, #00ff00 60%, #ffff00 85%, #ff0000 100%)' }}></div>
+        <span className="text-[9px] sm:text-[10px] font-black text-slate-300 tracking-[0.05em] sm:tracking-[0.1em] uppercase">HIGH SIF DENSITY</span>
       </div>
     </div>
   );

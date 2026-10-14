@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { MetricCard } from '../components/common/MetricCard';
 import { ReportTable } from '../components/reports/ReportTable';
@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   FileText,
   Calendar,
+  Search,
   Layers,
   BarChart3,
   PieChart as PieIcon,
@@ -117,30 +118,336 @@ export const Dashboard: React.FC = () => {
 
   const displayName = user?.name ? user?.name.split(' ')[0] : 'Dr. Phukan';
 
+  // 15-Member Shift Crew Interface & Initial Roster for Duliajan CPF
+  interface ShiftCrewMember {
+    id: string;
+    name: string;
+    role: string;
+    trade: string;
+    category: 'OIL Staff' | 'Contractor' | 'Specialist';
+    verified: boolean;
+    ackTime: string;
+    badgeId: string;
+  }
+
+  const INITIAL_SHIFT_CREW: ShiftCrewMember[] = [
+    {
+      id: 'crew-1',
+      name: 'Ramesh Kumar',
+      role: 'Lead Rigger',
+      trade: 'Mechanical Rigging & Hoisting',
+      category: 'Contractor',
+      verified: false,
+      ackTime: 'Pending Sign-Off',
+      badgeId: 'CON-8841'
+    },
+    {
+      id: 'crew-2',
+      name: 'Sanjay Bora',
+      role: 'Senior Plant Mechanic',
+      trade: 'Pump & Motor Maintenance (LOTO)',
+      category: 'OIL Staff',
+      verified: false,
+      ackTime: 'Pending Sign-Off',
+      badgeId: 'OIL-4192'
+    },
+    {
+      id: 'crew-3',
+      name: 'Dilip Das',
+      role: 'Scaffold Inspector',
+      trade: 'Working at Height & Rigging',
+      category: 'Contractor',
+      verified: false,
+      ackTime: 'Pending Sign-Off',
+      badgeId: 'CON-7301'
+    },
+    {
+      id: 'crew-4',
+      name: 'Bipul Hazarika',
+      role: 'CPF Shift Operator',
+      trade: 'Process Control & Flow Operations',
+      category: 'OIL Staff',
+      verified: true,
+      ackTime: '06:51 AM IST',
+      badgeId: 'OIL-2044'
+    },
+    {
+      id: 'crew-5',
+      name: 'Debajit Saikia',
+      role: 'Electrical Maintenance Lead',
+      trade: 'Substation & MCC Isolation',
+      category: 'OIL Staff',
+      verified: true,
+      ackTime: '06:52 AM IST',
+      badgeId: 'OIL-3158'
+    },
+    {
+      id: 'crew-6',
+      name: 'Manoj Gogoi',
+      role: 'Instrumentation Specialist',
+      trade: 'ESD & DCS Transmitter Calibration',
+      category: 'OIL Staff',
+      verified: true,
+      ackTime: '06:53 AM IST',
+      badgeId: 'OIL-5520'
+    },
+    {
+      id: 'crew-7',
+      name: 'Pranab Baruah',
+      role: 'High-Pressure Welder',
+      trade: 'Hot Work & Vessel Fabrication',
+      category: 'Contractor',
+      verified: true,
+      ackTime: '06:54 AM IST',
+      badgeId: 'CON-9124'
+    },
+    {
+      id: 'crew-8',
+      name: 'Rituraj Deka',
+      role: 'Authorized Gas Tester (AGT)',
+      trade: 'LEL, H2S & Confined Space Testing',
+      category: 'Specialist',
+      verified: true,
+      ackTime: '06:55 AM IST',
+      badgeId: 'AGT-1082'
+    },
+    {
+      id: 'crew-9',
+      name: 'Kalyan Sonowal',
+      role: 'Heavy Crane Operator',
+      trade: 'Safe Mechanical Lifting & Tandem Lifts',
+      category: 'Specialist',
+      verified: true,
+      ackTime: '06:55 AM IST',
+      badgeId: 'OPR-6643'
+    },
+    {
+      id: 'crew-10',
+      name: 'Mukesh Chetry',
+      role: 'Standby Fire & Safety Watch',
+      trade: 'Continuous Atmospheric & Spark Guard',
+      category: 'Specialist',
+      verified: true,
+      ackTime: '06:56 AM IST',
+      badgeId: 'HSE-3319'
+    },
+    {
+      id: 'crew-11',
+      name: 'Anupam Medhi',
+      role: 'Piping & Flange Technician',
+      trade: 'Hydrocarbon Lines & Torquing',
+      category: 'Contractor',
+      verified: true,
+      ackTime: '06:57 AM IST',
+      badgeId: 'CON-4572'
+    },
+    {
+      id: 'crew-12',
+      name: 'Suraj Sharma',
+      role: 'Compressor & Utilities Tech',
+      trade: 'Centrifugal Gas Compression',
+      category: 'OIL Staff',
+      verified: true,
+      ackTime: '06:57 AM IST',
+      badgeId: 'OIL-7821'
+    },
+    {
+      id: 'crew-13',
+      name: 'Tarun Chutia',
+      role: 'Rigging Assistant & Helper',
+      trade: 'Tag-line & Material Staging',
+      category: 'Contractor',
+      verified: true,
+      ackTime: '06:58 AM IST',
+      badgeId: 'CON-6218'
+    },
+    {
+      id: 'crew-14',
+      name: 'Gautam Moran',
+      role: 'Tank Farm Loading Tech',
+      trade: 'Product Transfer & Earth Bonding',
+      category: 'Contractor',
+      verified: true,
+      ackTime: '06:59 AM IST',
+      badgeId: 'CON-5409'
+    },
+    {
+      id: 'crew-15',
+      name: 'Hiren Phukan',
+      role: 'Apprentice Process Trainee',
+      trade: 'Separation & Demulsifier Tracking',
+      category: 'OIL Staff',
+      verified: true,
+      ackTime: '07:00 AM IST',
+      badgeId: 'OIL-9934'
+    }
+  ];
+
   const [isToolboxModalOpen, setIsToolboxModalOpen] = useState(false);
   const [toolboxTalk, setToolboxTalk] = useState<any>(null);
   const [isGeneratingTalk, setIsGeneratingTalk] = useState(false);
   const [toolboxMode, setToolboxMode] = useState<'view' | 'send'>('view');
   const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'hi' | 'as'>('en');
   const [selectedTopic, setSelectedTopic] = useState('Focus on Fall Hazards & LOTO');
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
   const [copiedSpeech, setCopiedSpeech] = useState(false);
-  const [verifiedCrew, setVerifiedCrew] = useState<Record<string, boolean>>({
-    'Ramesh Kumar (Rigger)': false,
-    'Sanjay Bora (Mechanic)': false,
-    'Dilip Das (Contractor)': false
-  });
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [isBriefingCompleted, setIsBriefingCompleted] = useState(false);
+
+  // 15-Member Shift Crew State
+  const [shiftCrew, setShiftCrew] = useState<ShiftCrewMember[]>(INITIAL_SHIFT_CREW);
+  const [crewFilter, setCrewFilter] = useState<'all' | 'unverified' | 'verified'>('all');
+  const [crewSearch, setCrewSearch] = useState('');
+
+  // Robust Sentence-Chunked TTS Engine State & Refs
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false);
+  const [currentSentenceIndex, setCurrentSentenceIndex] = useState<number | null>(null);
+  const [speechSentences, setSpeechSentences] = useState<string[]>([]);
+  const speechHeartbeatRef = useRef<number | null>(null);
+  const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const sentencesQueueRef = useRef<string[]>([]);
+  const currentSentenceIdxRef = useRef<number>(0);
+
+  // Stop speech playback and cleanup
+  const stopAudio = () => {
+    if (speechHeartbeatRef.current) {
+      clearInterval(speechHeartbeatRef.current);
+      speechHeartbeatRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch (err) {
+        console.warn('Speech cancellation error:', err);
+      }
+    }
+    currentUtteranceRef.current = null;
+    try {
+      (window as any).__prahariUtterance = null;
+    } catch {
+      // ignore
+    }
+    setIsPlayingAudio(false);
+    setCurrentSentenceIndex(null);
+  };
 
   // Cleanup audio synthesis on unmount
   useEffect(() => {
     return () => {
-      if (window.speechSynthesis) {
-        window.speechSynthesis.cancel();
-      }
+      stopAudio();
     };
   }, []);
+
+  // Split narrative into clear individual sentences for reliable chunked TTS
+  const getSentencesFromSpeech = (text: string): string[] => {
+    if (!text) return [];
+    const cleanText = text
+      .replace(/[*#_~`]/g, '')
+      .replace(/•/g, '')
+      .replace(/\r/g, '');
+
+    const rawSentences = cleanText
+      .split(/(?<=[.!?\n])\s+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
+    return rawSentences.length > 0 ? rawSentences : [cleanText.trim()];
+  };
+
+  // Play next sentence in queue with browser garbage-collection protection
+  const playSentenceAtIndex = (index: number) => {
+    const queue = sentencesQueueRef.current;
+    if (index >= queue.length) {
+      stopAudio();
+      return;
+    }
+
+    currentSentenceIdxRef.current = index;
+    setCurrentSentenceIndex(index);
+
+    const sentence = queue[index];
+    const utterance = new SpeechSynthesisUtterance(sentence);
+    currentUtteranceRef.current = utterance;
+    try {
+      (window as any).__prahariUtterance = utterance;
+    } catch {
+      // ignore
+    }
+
+    // Select suitable voice if available
+    try {
+      const voices = window.speechSynthesis.getVoices();
+      if (voices && voices.length > 0) {
+        if (selectedLanguage === 'hi') {
+          const hiVoice = voices.find(v => v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi'));
+          if (hiVoice) utterance.voice = hiVoice;
+        } else if (selectedLanguage === 'as') {
+          const asVoice = voices.find(v => v.lang.toLowerCase().includes('bn') || v.lang.toLowerCase().includes('as'));
+          if (asVoice) utterance.voice = asVoice;
+        } else {
+          const enVoice = voices.find(v => v.lang === 'en-IN' || v.lang.startsWith('en'));
+          if (enVoice) utterance.voice = enVoice;
+        }
+      }
+    } catch {
+      // ignore voice lookup failure
+    }
+
+    if (selectedLanguage === 'hi') utterance.lang = 'hi-IN';
+    else if (selectedLanguage === 'as') utterance.lang = 'bn-IN';
+    else utterance.lang = 'en-IN';
+
+    utterance.rate = 0.94;
+    utterance.pitch = 1.0;
+
+    utterance.onend = () => {
+      playSentenceAtIndex(index + 1);
+    };
+
+    utterance.onerror = (e) => {
+      console.warn("Speech synthesis sentence error:", e);
+      if (e.error !== 'interrupted' && e.error !== 'canceled') {
+        playSentenceAtIndex(index + 1);
+      } else {
+        stopAudio();
+      }
+    };
+
+    // Unpause if stuck
+    if (window.speechSynthesis.paused) {
+      window.speechSynthesis.resume();
+    }
+    window.speechSynthesis.speak(utterance);
+  };
+
+  const handlePlayAudio = () => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      addToast("Audio Not Supported", "Speech synthesis is not available in your browser.", "warning");
+      return;
+    }
+    if (isPlayingAudio) {
+      stopAudio();
+      return;
+    }
+    if (!toolboxTalk?.speech) return;
+
+    stopAudio();
+
+    const sentences = getSentencesFromSpeech(toolboxTalk.speech);
+    if (sentences.length === 0) return;
+
+    setSpeechSentences(sentences);
+    sentencesQueueRef.current = sentences;
+    setIsPlayingAudio(true);
+
+    // Keep-alive heartbeat interval to prevent Chrome background suspension
+    speechHeartbeatRef.current = window.setInterval(() => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
+        window.speechSynthesis.resume();
+      }
+    }, 2500);
+
+    playSentenceAtIndex(0);
+  };
 
   const generateToolboxTalk = async (topic = selectedTopic, lang = selectedLanguage) => {
     setIsToolboxModalOpen(true);
@@ -148,10 +455,7 @@ export const Dashboard: React.FC = () => {
     setToolboxMode('view');
     setToolboxTalk(null);
     setSelectedAnswer(null);
-    if (isPlayingAudio) {
-      window.speechSynthesis?.cancel();
-      setIsPlayingAudio(false);
-    }
+    stopAudio();
 
     try {
       const talk = await api.generateToolboxTalk({
@@ -160,12 +464,14 @@ export const Dashboard: React.FC = () => {
         language: lang
       });
       setToolboxTalk(talk);
+      setSpeechSentences(getSentencesFromSpeech(talk?.speech || ''));
     } catch (e) {
       console.error(e);
+      const fallbackSpeech = "Good morning team. Before we begin today's shift at Duliajan Central Processing Facility, I want to highlight two critical trends from yesterday's SIF-precursor analysis.\n\nFirst, we intercepted multiple fall-hazard near-misses involving missing mid-rails and improper barricading. Anyone working at height today must physically verify dual-guardrails are in place and maintain 100% harness tie-off before stepping onto any platform.\n\nSecond, the NLP engine flagged a bypassed Energy Isolation (LOTO) event during motor maintenance. This is a critical IOGP Life-Saving Rule. Zero energy verification is mandatory—not optional. Do not proceed with maintenance if you cannot verify the lock is secure and energy dissipated.\n\nToday's 3 non-negotiables:\n1. Verify Permit-to-Work and applied LOTO locks before touching energized lines.\n2. Inspect scaffold tags and barricades beneath work areas.\n3. Exercise your Stop Work Authority (SWA) without hesitation if conditions change.\n\nLet's keep our eyes open, look out for each other, and ensure everyone goes home safely today. Any questions?";
       setToolboxTalk({
         title: 'Focus on Fall Hazards & LOTO',
         duration: '3 mins',
-        speech: "Good morning team. Before we begin today's shift at Duliajan Central Processing Facility, I want to highlight two critical trends from yesterday's SIF-precursor analysis.\n\nFirst, we intercepted multiple fall-hazard near-misses involving missing mid-rails and improper barricading. Anyone working at height today must physically verify dual-guardrails are in place and maintain 100% harness tie-off before stepping onto any platform.\n\nSecond, the NLP engine flagged a bypassed Energy Isolation (LOTO) event during motor maintenance. This is a critical IOGP Life-Saving Rule. Zero energy verification is mandatory—not optional. Do not proceed with maintenance if you cannot verify the lock is secure and energy dissipated.\n\nToday's 3 non-negotiables:\n1. Verify Permit-to-Work and applied LOTO locks before touching energized lines.\n2. Inspect scaffold tags and barricades beneath work areas.\n3. Exercise your Stop Work Authority (SWA) without hesitation if conditions change.\n\nLet's keep our eyes open, look out for each other, and ensure everyone goes home safely today. Any questions?",
+        speech: fallbackSpeech,
         keyTakeaways: [
           'Physically verify dual-guardrails and 100% harness tie-off before stepping onto platforms.',
           'Zero energy verification is mandatory prior to any mechanical or electrical maintenance.',
@@ -175,55 +481,22 @@ export const Dashboard: React.FC = () => {
         comprehensionAnswer: 'Verify dual guardrails & 100% harness tie-off',
         comprehensionDistractor: 'Carry walkie-talkie & check shift schedule'
       });
+      setSpeechSentences(getSentencesFromSpeech(fallbackSpeech));
     } finally {
       setIsGeneratingTalk(false);
     }
   };
 
   const handleLanguageChange = async (lang: 'en' | 'hi' | 'as') => {
-    if (isPlayingAudio) {
-      window.speechSynthesis?.cancel();
-      setIsPlayingAudio(false);
-    }
+    stopAudio();
     setSelectedLanguage(lang);
     await generateToolboxTalk(selectedTopic, lang);
   };
 
   const handleTopicChange = async (topic: string) => {
-    if (isPlayingAudio) {
-      window.speechSynthesis?.cancel();
-      setIsPlayingAudio(false);
-    }
+    stopAudio();
     setSelectedTopic(topic);
     await generateToolboxTalk(topic, selectedLanguage);
-  };
-
-  const handlePlayAudio = () => {
-    if (!window.speechSynthesis) {
-      addToast("Audio Not Supported", "Speech synthesis is not available in your browser.", "warning");
-      return;
-    }
-    if (isPlayingAudio) {
-      window.speechSynthesis.cancel();
-      setIsPlayingAudio(false);
-      return;
-    }
-    if (!toolboxTalk?.speech) return;
-    window.speechSynthesis.cancel();
-    const cleanSpeech = toolboxTalk.speech
-      .replace(/[*#_~`]/g, '')
-      .replace(/•/g, '')
-      .replace(/\n+/g, '. ');
-
-    const utterance = new SpeechSynthesisUtterance(cleanSpeech);
-    if (selectedLanguage === 'hi') utterance.lang = 'hi-IN';
-    else if (selectedLanguage === 'as') utterance.lang = 'bn-IN';
-    else utterance.lang = 'en-IN';
-    utterance.rate = 0.94;
-    utterance.onend = () => setIsPlayingAudio(false);
-    utterance.onerror = () => setIsPlayingAudio(false);
-    window.speechSynthesis.speak(utterance);
-    setIsPlayingAudio(true);
   };
 
   const handleCopySpeech = () => {
@@ -235,48 +508,65 @@ export const Dashboard: React.FC = () => {
   };
 
   const handleCloseModal = () => {
-    if (isPlayingAudio) {
-      window.speechSynthesis?.cancel();
-      setIsPlayingAudio(false);
-    }
+    stopAudio();
     setIsToolboxModalOpen(false);
   };
 
-  const toggleVerifyCrew = (name: string) => {
-    setVerifiedCrew(prev => {
-      const next = !prev[name];
-      if (next) {
-        addToast("Crew Verified", `${name} acknowledged the safety briefing.`, "success");
+  const toggleVerifyCrew = (id: string) => {
+    setShiftCrew(prev => prev.map(member => {
+      if (member.id === id) {
+        const next = !member.verified;
+        const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+        if (next) {
+          addToast("Crew Verified", `${member.name} (${member.role}) acknowledged the safety briefing.`, "success");
+        }
+        return {
+          ...member,
+          verified: next,
+          ackTime: next ? nowTime : 'Pending Sign-Off'
+        };
       }
-      return {
-        ...prev,
-        [name]: next
-      };
-    });
+      return member;
+    }));
   };
 
   const verifyAllCrew = () => {
-    setVerifiedCrew({
-      'Ramesh Kumar (Rigger)': true,
-      'Sanjay Bora (Mechanic)': true,
-      'Dilip Das (Contractor)': true
-    });
-    addToast("All Crew Verified", "15 of 15 crew members marked as briefed & acknowledged.", "success");
+    const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+    setShiftCrew(prev => prev.map(member => ({
+      ...member,
+      verified: true,
+      ackTime: member.ackTime === 'Pending Sign-Off' ? nowTime : member.ackTime
+    })));
+    addToast("All Crew Verified", "All 15 of 15 crew members marked as briefed & acknowledged.", "success");
   };
 
-  const totalVerified = 12 + Object.values(verifiedCrew).filter(Boolean).length;
+  const totalVerified = shiftCrew.filter(m => m.verified).length;
   const isAllCrewVerified = totalVerified === 15;
 
-  const handleCompleteBriefing = () => {
-    if (isPlayingAudio) {
-      window.speechSynthesis?.cancel();
-      setIsPlayingAudio(false);
+  const filteredCrew = shiftCrew.filter(member => {
+    if (crewFilter === 'verified' && !member.verified) return false;
+    if (crewFilter === 'unverified' && member.verified) return false;
+    if (crewSearch.trim()) {
+      const q = crewSearch.toLowerCase();
+      return (
+        member.name.toLowerCase().includes(q) ||
+        member.role.toLowerCase().includes(q) ||
+        member.trade.toLowerCase().includes(q) ||
+        member.badgeId.toLowerCase().includes(q) ||
+        member.category.toLowerCase().includes(q)
+      );
     }
-    setVerifiedCrew({
-      'Ramesh Kumar (Rigger)': true,
-      'Sanjay Bora (Mechanic)': true,
-      'Dilip Das (Contractor)': true
-    });
+    return true;
+  });
+
+  const handleCompleteBriefing = () => {
+    stopAudio();
+    const nowTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + ' IST';
+    setShiftCrew(prev => prev.map(m => ({
+      ...m,
+      verified: true,
+      ackTime: m.ackTime === 'Pending Sign-Off' ? nowTime : m.ackTime
+    })));
     setIsBriefingCompleted(true);
     setIsToolboxModalOpen(false);
     addToast("Morning Safety Briefing Completed", "15/15 crew verified & signed off. Logged to OIL HSSE compliance registry.", "success");
@@ -453,7 +743,27 @@ export const Dashboard: React.FC = () => {
 
                       {/* Speech Narrative Box */}
                       <div className="p-5 bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800 rounded-xl text-slate-700 dark:text-slate-300 leading-relaxed text-sm whitespace-pre-wrap font-sans">
-                        {toolboxTalk.speech}
+                        {isPlayingAudio && speechSentences.length > 0 ? (
+                          <div className="space-y-1.5">
+                            {speechSentences.map((sentence, sIdx) => {
+                              const isCurrent = currentSentenceIndex === sIdx;
+                              return (
+                                <span
+                                  key={sIdx}
+                                  className={`inline transition-all duration-200 rounded px-1 py-0.5 ${
+                                    isCurrent
+                                      ? 'bg-amber-400/25 dark:bg-amber-400/20 text-slate-900 dark:text-white font-semibold ring-1 ring-amber-400/50 shadow-sm'
+                                      : ''
+                                  }`}
+                                >
+                                  {sentence}{' '}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          toolboxTalk.speech
+                        )}
                       </div>
 
                       {/* Key Takeaways */}
@@ -481,7 +791,7 @@ export const Dashboard: React.FC = () => {
                             onClick={handlePlayAudio}
                             className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold border transition-all ${
                               isPlayingAudio 
-                                ? 'bg-red-500 text-white border-red-600 shadow-md'
+                                ? 'bg-red-500 text-white border-red-600 shadow-md ring-2 ring-red-400/30'
                                 : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
                             }`}
                           >
@@ -489,6 +799,9 @@ export const Dashboard: React.FC = () => {
                               <>
                                 <VolumeX className="w-4 h-4" />
                                 <span>Stop Audio</span>
+                                <span className="text-[10px] bg-red-600/80 px-1.5 py-0.5 rounded font-mono font-normal">
+                                  {currentSentenceIndex !== null ? `${currentSentenceIndex + 1}/${speechSentences.length}` : 'Playing'}
+                                </span>
                                 <span className="flex items-end gap-0.5 h-3 ml-0.5">
                                   <span className="w-0.5 h-2 bg-white animate-pulse" />
                                   <span className="w-0.5 h-3 bg-white animate-bounce" />
@@ -611,20 +924,21 @@ export const Dashboard: React.FC = () => {
                             <div className="flex items-center justify-between mb-2">
                               <h4 className="text-sm font-bold text-orange-600 dark:text-orange-400 flex items-center gap-2">
                                 <Users className="w-4 h-4" />
-                                Live Acknowledgement Status
+                                Shift Crew Acknowledgement Status
                               </h4>
                               {totalVerified < 15 && (
                                 <button
                                   onClick={verifyAllCrew}
-                                  className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer"
+                                  className="text-[11px] font-bold text-orange-600 dark:text-orange-400 hover:underline cursor-pointer flex items-center gap-1"
                                 >
-                                  Verify All (3)
+                                  <CheckCircle2 className="w-3.5 h-3.5" />
+                                  Verify All ({15 - totalVerified} Remaining)
                                 </button>
                               )}
                             </div>
                             <div className="flex items-end gap-2 mb-2">
                               <span className="text-3xl font-black text-slate-900 dark:text-white">{totalVerified}</span>
-                              <span className="text-sm font-medium text-slate-500 mb-1">/ 15 Crew Briefed</span>
+                              <span className="text-sm font-medium text-slate-500 mb-1">/ 15 Crew Briefed & Signed Off</span>
                               <span className="ml-auto text-xs font-mono font-bold text-orange-500">
                                 {Math.round((totalVerified / 15) * 100)}%
                               </span>
@@ -638,44 +952,138 @@ export const Dashboard: React.FC = () => {
                           </div>
 
                           {/* Crew Members Sign-Off List */}
-                          <div className="bg-white dark:bg-[#0A0E14] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm">
-                            <div className="flex items-center justify-between mb-3">
-                              <h4 className={`text-xs font-bold uppercase tracking-wider ${isAllCrewVerified ? 'text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5' : 'text-slate-500'}`}>
-                                {isAllCrewVerified ? (
-                                  <>
-                                    <Check className="w-3.5 h-3.5" />
-                                    ALL CREW ACKNOWLEDGED (15/15)
-                                  </>
-                                ) : (
-                                  'MISSING ACKNOWLEDGEMENTS'
-                                )}
-                              </h4>
-                              <span className="text-[10px] text-slate-400">Click badge to toggle</span>
+                          <div className="bg-white dark:bg-[#0A0E14] border border-slate-200 dark:border-slate-800 rounded-xl p-4 shadow-sm space-y-3">
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                              <div>
+                                <h4 className={`text-xs font-bold uppercase tracking-wider ${isAllCrewVerified ? 'text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5' : 'text-slate-700 dark:text-slate-300'}`}>
+                                  {isAllCrewVerified ? (
+                                    <>
+                                      <Check className="w-3.5 h-3.5 text-emerald-500" />
+                                      ALL 15 CREW MEMBERS VERIFIED & SIGNED OFF
+                                    </>
+                                  ) : (
+                                    `SHIFT CREW ROSTER (${totalVerified}/15 VERIFIED)`
+                                  )}
+                                </h4>
+                                <span className="text-[10px] text-slate-400">Click any status badge to verify or toggle individual sign-off</span>
+                              </div>
+
+                              {/* Filter Tabs */}
+                              <div className="flex items-center gap-1 p-0.5 bg-slate-100 dark:bg-slate-800/80 rounded-lg text-[11px] font-semibold">
+                                <button
+                                  onClick={() => setCrewFilter('all')}
+                                  className={`px-2 py-1 rounded transition-all ${
+                                    crewFilter === 'all'
+                                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm font-bold'
+                                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                                  }`}
+                                >
+                                  All (15)
+                                </button>
+                                <button
+                                  onClick={() => setCrewFilter('unverified')}
+                                  className={`px-2 py-1 rounded transition-all ${
+                                    crewFilter === 'unverified'
+                                      ? 'bg-white dark:bg-slate-900 text-red-500 shadow-sm font-bold'
+                                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                                  }`}
+                                >
+                                  Unverified ({15 - totalVerified})
+                                </button>
+                                <button
+                                  onClick={() => setCrewFilter('verified')}
+                                  className={`px-2 py-1 rounded transition-all ${
+                                    crewFilter === 'verified'
+                                      ? 'bg-white dark:bg-slate-900 text-emerald-500 shadow-sm font-bold'
+                                      : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'
+                                  }`}
+                                >
+                                  Verified ({totalVerified})
+                                </button>
+                              </div>
                             </div>
-                            <ul className="space-y-2">
-                              {Object.entries(verifiedCrew).map(([name, isVerified]) => (
-                                <li key={name} className="flex items-center justify-between text-sm p-1.5 rounded-lg hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
-                                  <span className="text-slate-700 dark:text-slate-300 font-medium text-xs sm:text-sm">{name}</span>
-                                  <button
-                                    onClick={() => toggleVerifyCrew(name)}
-                                    className={`px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1 cursor-pointer ${
-                                      isVerified
-                                        ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60 hover:bg-emerald-100'
-                                        : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800/60 hover:bg-red-100'
-                                    }`}
+
+                            {/* Search bar */}
+                            <div className="relative">
+                              <Search className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                              <input
+                                type="text"
+                                value={crewSearch}
+                                onChange={(e) => setCrewSearch(e.target.value)}
+                                placeholder="Search crew name, role, trade or badge ID..."
+                                className="w-full pl-9 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg text-slate-800 dark:text-slate-200 placeholder-slate-400 focus:outline-none focus:border-orange-500"
+                              />
+                            </div>
+
+                            {/* Scrollable list showing all 15 members */}
+                            <div className="max-h-72 overflow-y-auto space-y-2 pr-1 custom-scrollbar">
+                              {filteredCrew.length === 0 ? (
+                                <div className="text-center py-6 text-xs text-slate-400">
+                                  No crew members match "{crewSearch}".
+                                </div>
+                              ) : (
+                                filteredCrew.map((member) => (
+                                  <div
+                                    key={member.id}
+                                    className="flex items-center justify-between p-2 rounded-xl bg-slate-50/70 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 hover:bg-slate-100/80 dark:hover:bg-slate-800/60 transition-colors gap-2"
                                   >
-                                    {isVerified ? (
-                                      <>
-                                        <Check className="w-3 h-3" />
-                                        Verified
-                                      </>
-                                    ) : (
-                                      'Unverified'
-                                    )}
-                                  </button>
-                                </li>
-                              ))}
-                            </ul>
+                                    <div className="flex items-center gap-2.5 min-w-0">
+                                      <div className={`w-8 h-8 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 ${
+                                        member.category === 'OIL Staff'
+                                          ? 'bg-blue-500/15 text-blue-600 dark:text-blue-400 border border-blue-500/30'
+                                          : member.category === 'Specialist'
+                                          ? 'bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/30'
+                                          : 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30'
+                                      }`}>
+                                        {member.name.split(' ').map(n => n[0]).join('')}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <div className="flex items-center gap-1.5">
+                                          <span className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                                            {member.name}
+                                          </span>
+                                          <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                                            #{member.badgeId}
+                                          </span>
+                                        </div>
+                                        <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                                          <span>{member.role}</span>
+                                          <span className="mx-1">•</span>
+                                          <span className="text-[10px] text-slate-400">{member.trade}</span>
+                                        </div>
+                                      </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-2 shrink-0">
+                                      <span className="text-[10px] font-mono text-slate-400 hidden sm:inline">
+                                        {member.ackTime}
+                                      </span>
+                                      <button
+                                        onClick={() => toggleVerifyCrew(member.id)}
+                                        className={`px-2.5 py-1 rounded-lg text-[10px] font-bold uppercase tracking-wider transition-all flex items-center gap-1 cursor-pointer ${
+                                          member.verified
+                                            ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 shadow-sm'
+                                            : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 border border-red-300 dark:border-red-800/60 hover:bg-red-100 dark:hover:bg-red-900/60'
+                                        }`}
+                                        title={`Click to mark ${member.name} as ${member.verified ? 'unverified' : 'verified'}`}
+                                      >
+                                        {member.verified ? (
+                                          <>
+                                            <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                                            <span>Verified</span>
+                                          </>
+                                        ) : (
+                                          <>
+                                            <AlertTriangle className="w-3 h-3 text-red-500" />
+                                            <span>Sign-Off</span>
+                                          </>
+                                        )}
+                                      </button>
+                                    </div>
+                                  </div>
+                                ))
+                              )}
+                            </div>
                           </div>
 
                           {/* Interactive Comprehension Question Card */}
@@ -808,47 +1216,45 @@ export const Dashboard: React.FC = () => {
 
         <div className="mb-6">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-2 border-b pb-1">
-            Digital Attendance & Acknowledgement Verification Log (15 / 15 Crew Briefed)
+            Digital Attendance & Acknowledgement Verification Log ({shiftCrew.filter(c => c.verified).length} / 15 Crew Briefed)
           </h3>
           <table className="w-full text-xs border border-slate-300 border-collapse">
             <thead>
               <tr className="bg-slate-100 border-b border-slate-300">
-                <th className="p-1.5 text-left border-r border-slate-300">#</th>
+                <th className="p-1.5 text-center border-r border-slate-300 w-8">#</th>
                 <th className="p-1.5 text-left border-r border-slate-300">Crew Member</th>
-                <th className="p-1.5 text-left border-r border-slate-300">Role / Trade</th>
-                <th className="p-1.5 text-left border-r border-slate-300">Status</th>
+                <th className="p-1.5 text-left border-r border-slate-300">Role & Trade</th>
+                <th className="p-1.5 text-center border-r border-slate-300">Category</th>
+                <th className="p-1.5 text-center border-r border-slate-300">Badge ID</th>
+                <th className="p-1.5 text-center border-r border-slate-300">Status</th>
                 <th className="p-1.5 text-left">Digital Sign-Off Time</th>
               </tr>
             </thead>
             <tbody>
-              <tr className="border-b border-slate-200">
-                <td className="p-1.5 border-r border-slate-200">1</td>
-                <td className="p-1.5 border-r border-slate-200 font-semibold">Ramesh Kumar</td>
-                <td className="p-1.5 border-r border-slate-200">Rigger / Mechanical</td>
-                <td className="p-1.5 border-r border-slate-200 font-bold text-emerald-700">VERIFIED [✓]</td>
-                <td className="p-1.5 text-slate-500 font-mono">06:54 AM IST (App ID #8841)</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="p-1.5 border-r border-slate-200">2</td>
-                <td className="p-1.5 border-r border-slate-200 font-semibold">Sanjay Bora</td>
-                <td className="p-1.5 border-r border-slate-200">Mechanic / Maintenance</td>
-                <td className="p-1.5 border-r border-slate-200 font-bold text-emerald-700">VERIFIED [✓]</td>
-                <td className="p-1.5 text-slate-500 font-mono">06:56 AM IST (App ID #4192)</td>
-              </tr>
-              <tr className="border-b border-slate-200">
-                <td className="p-1.5 border-r border-slate-200">3</td>
-                <td className="p-1.5 border-r border-slate-200 font-semibold">Dilip Das</td>
-                <td className="p-1.5 border-r border-slate-200">Contractor Technician</td>
-                <td className="p-1.5 border-r border-slate-200 font-bold text-emerald-700">VERIFIED [✓]</td>
-                <td className="p-1.5 text-slate-500 font-mono">06:58 AM IST (App ID #7301)</td>
-              </tr>
-              <tr>
-                <td className="p-1.5 border-r border-slate-200">4-15</td>
-                <td className="p-1.5 border-r border-slate-200 font-semibold">Duliajan CPF Operating Shift (12 Members)</td>
-                <td className="p-1.5 border-r border-slate-200">Process & Electrical Crew</td>
-                <td className="p-1.5 border-r border-slate-200 font-bold text-emerald-700">VERIFIED [✓]</td>
-                <td className="p-1.5 text-slate-500 font-mono">07:00 AM IST (Bulk RFID Sync)</td>
-              </tr>
+              {shiftCrew.map((member, index) => (
+                <tr key={member.id} className="border-b border-slate-200">
+                  <td className="p-1.5 border-r border-slate-200 font-mono text-center">{index + 1}</td>
+                  <td className="p-1.5 border-r border-slate-200 font-bold text-slate-900">{member.name}</td>
+                  <td className="p-1.5 border-r border-slate-200">
+                    <span className="font-semibold text-slate-800">{member.role}</span>
+                    <span className="text-[10px] text-slate-500 block">{member.trade}</span>
+                  </td>
+                  <td className="p-1.5 border-r border-slate-200 text-center font-mono text-[10px]">
+                    {member.category}
+                  </td>
+                  <td className="p-1.5 border-r border-slate-200 text-center font-mono text-[10px]">
+                    {member.badgeId}
+                  </td>
+                  <td className="p-1.5 border-r border-slate-200 text-center">
+                    <span className={`font-bold ${member.verified ? 'text-emerald-700' : 'text-red-600'}`}>
+                      {member.verified ? 'VERIFIED [✓]' : 'PENDING'}
+                    </span>
+                  </td>
+                  <td className="p-1.5 text-slate-600 font-mono text-[10px]">
+                    {member.verified ? `${member.ackTime} (App ID #${member.badgeId})` : 'Pending Field Sign-Off'}
+                  </td>
+                </tr>
+              ))}
             </tbody>
           </table>
         </div>

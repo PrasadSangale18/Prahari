@@ -214,10 +214,7 @@ export const Navbar: React.FC<NavbarProps> = ({
 
         
         {/* Oil India Limited Badge */}
-        <a
-          href="https://www.oil-india.com/"
-          target="_blank"
-          rel="noopener noreferrer"
+        <div
           className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border"
         >
           <Building2 className="w-4 h-4 text-amber-400 shrink-0" />
@@ -229,7 +226,7 @@ export const Navbar: React.FC<NavbarProps> = ({
               Govt. of India Enterprise
             </span>
           </div>
-        </a>
+        </div>
 
         {/* User Profile Avatar / Menu */}
         <div className="relative lg:hidden" ref={userMenuRef}>

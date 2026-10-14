@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Navbar } from './Navbar';
@@ -8,6 +8,22 @@ import { ReportDetailModal } from '../reports/ReportDetailModal';
 export const AppLayout: React.FC = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+
+  // Global Keyboard Shortcut: Ctrl+Shift+S (or Cmd+Shift+S on Mac) to toggle sidebar
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (window.innerWidth >= 1024) {
+          setDesktopSidebarOpen(prev => !prev);
+        } else {
+          setSidebarOpen(prev => !prev);
+        }
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   return (
     <div className="relative min-h-screen bg-slate-50 text-slate-900 dark:bg-[#05080C] dark:text-slate-100 flex flex-col font-sans selection:bg-orange-600/30 transition-colors duration-200">
@@ -25,6 +41,7 @@ export const AppLayout: React.FC = () => {
           isOpen={sidebarOpen} 
           onClose={() => setSidebarOpen(false)} 
           isDesktopOpen={desktopSidebarOpen}
+          onDesktopToggle={() => setDesktopSidebarOpen(!desktopSidebarOpen)}
         />
 
         {/* Main Content Area */}

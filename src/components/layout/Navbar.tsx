@@ -19,6 +19,7 @@ import {
   Layers,
   Settings as SettingsIcon
 } from 'lucide-react';
+import { SidebarToggleButton } from './SidebarToggleButton';
 import { useSafety } from '../../context/SafetyContext';
 
 interface NavbarProps {
@@ -100,23 +101,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onDesktopMenuToggl
 
   return (
     <header className="sticky top-0 z-30 h-16 bg-white/70 dark:bg-[#05080C]/70 backdrop-blur-xl border-b border-slate-200 dark:border-dark-border px-4 lg:px-8 flex items-center justify-between gap-4">
-      {/* Left: Mobile Toggle & Page Title */}
+      {/* Left: Mobile Toggle, Desktop Toggle & Page Title */}
       <div className="flex items-center gap-3 min-w-0">
-        <button
-          onClick={onMenuToggle}
-          className="lg:hidden p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-dark-cardHover transition-colors"
-          aria-label="Toggle Mobile Navigation"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
+        {/* Mobile Toggle Button */}
+        <div className="lg:hidden">
+          <SidebarToggleButton onClick={onMenuToggle} />
+        </div>
         
-        <button
-          onClick={onDesktopMenuToggle}
-          className="hidden lg:flex p-2 rounded-xl text-slate-400 hover:text-slate-900 dark:text-white hover:bg-slate-100 dark:hover:bg-dark-cardHover transition-colors"
-          aria-label="Toggle Desktop Navigation"
-        >
-          {isDesktopOpen ? <PanelLeftClose className="w-5 h-5" /> : <PanelLeftOpen className="w-5 h-5" />}
-        </button>
+        {/* Desktop Toggle Button */}
+        {onDesktopMenuToggle && (
+          <div className="hidden lg:flex">
+            <SidebarToggleButton 
+              onClick={onDesktopMenuToggle} 
+              isOpen={isDesktopOpen}
+            />
+          </div>
+        )}
 
         <div>
           <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate flex items-center gap-2">

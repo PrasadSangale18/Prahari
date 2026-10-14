@@ -19,13 +19,16 @@ import {
   Building2
 } from 'lucide-react';
 
+import { SidebarToggleButton } from "./SidebarToggleButton";
+
 interface SidebarProps {
+  onDesktopToggle?: () => void;
   isOpen: boolean;
   onClose: () => void;
   isDesktopOpen?: boolean;
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen = true }) => {
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen = true, onDesktopToggle }) => {
   const mainNavItems = [
     { name: 'Dashboard', path: '/', icon: LayoutDashboard },
     { name: 'Safety Reports', path: '/reports', icon: FileSpreadsheet },
@@ -86,12 +89,24 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen
               </span>
             </div>
           </NavLink>
-          <button
-            onClick={onClose}
-            className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-dark-cardHover"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1">
+            {onDesktopToggle && (
+              <div className="hidden lg:flex">
+                <SidebarToggleButton 
+                  onClick={onDesktopToggle} 
+                  isOpen={isDesktopOpen} 
+                  tooltipSide="right"
+                />
+              </div>
+            )}
+            <button
+              onClick={onClose}
+              className="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-900 dark:text-white hover:bg-slate-200 dark:hover:bg-dark-cardHover transition-colors"
+              aria-label="Close Mobile Navigation"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Navigation Items */}

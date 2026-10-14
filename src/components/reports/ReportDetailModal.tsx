@@ -14,9 +14,11 @@ import {
   Sparkles,
   ExternalLink,
   Printer,
-  Download
+  Download,
+  Mic
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useSpeechToText } from '../../utils/useSpeechToText';
 
 export const ReportDetailModal: React.FC = () => {
   const { selectedReport, setSelectedReport, addToast, triggerRefresh } = useSafety();
@@ -27,6 +29,14 @@ export const ReportDetailModal: React.FC = () => {
   const confidencePercent = Math.round(selectedReport.confidence * 100);
 
   const [actionInput, setActionInput] = React.useState('');
+  const { isRecording: isRecordingAction, interimText: interimActionText, toggleRecording: toggleVoiceAction } = useSpeechToText({
+    onTranscript: (chunk) => {
+      setActionInput(prev => {
+        const trimmed = prev.trim();
+        return trimmed ? `${trimmed} ${chunk}` : chunk;
+      });
+    }
+  });
   const [fileName, setFileName] = React.useState('');
   const fileInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -266,7 +276,44 @@ export const ReportDetailModal: React.FC = () => {
               </div>
 
               <div>
-                <label htmlFor="action-input" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Action Taken & Evidence</label>
+                <div className="flex items-center justify-between mb-2">
+                  <label htmlFor="action-input" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider">Action Taken & Evidence</label>
+                  <button 
+                    type="button"
+                    onClick={toggleVoiceAction}
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+                      isRecordingAction 
+                        ? 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/40 animate-pulse shadow-xs' 
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                    }`}
+                  >
+                    {isRecordingAction ? (
+                      <>
+                        <span className="w-2 h-2 rounded-full bg-red-500 animate-ping" />
+                        <Mic className="w-3.5 h-3.5 text-red-500" />
+                        <span>Listening... (Click to Finish)</span>
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Voice-to-Text</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                {isRecordingAction && (
+                  <div className="mb-2 flex items-center gap-2 p-2 px-3 rounded-lg bg-orange-500/10 border border-orange-500/20 text-xs text-orange-600 dark:text-orange-400 animate-in fade-in">
+                    <div className="flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce" style={{ animationDelay: '0ms' }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce" style={{ animationDelay: '150ms' }} />
+                      <span className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-bounce" style={{ animationDelay: '300ms' }} />
+                    </div>
+                    <span className="font-semibold">Microphone active:</span>
+                    <span className="italic truncate">{interimActionText || 'Speak corrective actions taken...'}</span>
+                  </div>
+                )}
+
                 <textarea 
                   id="action-input"
                   rows={2}

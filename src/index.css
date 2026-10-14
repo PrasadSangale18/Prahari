@@ -85,4 +85,26 @@ input::-ms-clear {
   display: none;
 }
 
+/* Formal Print Directive Styles for OIL Morning Safety Briefing */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-directive, #printable-directive * {
+    visibility: visible;
+  }
+  #printable-directive {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 24px;
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
 

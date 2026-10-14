@@ -14,7 +14,7 @@ export const Analyzer: React.FC = () => {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [useCurrentTime, setUseCurrentTime] = useState(false);
-  const [zone, setZone] = useState('');
+  const [zone, setZone] = useState('Processing Area');
   const [activity, setActivity] = useState('');
   const [reportText, setReportText] = useState(() => localStorage.getItem('prahari_draft_report') || '');
 
@@ -68,6 +68,10 @@ export const Analyzer: React.FC = () => {
   
 
   const runAnalysis = async () => {
+    if (!zone || zone.trim() === '') {
+      addToast("Zone Required", "Please select an operational zone before analyzing. Classification cannot proceed without a designated zone.", "warning");
+      return;
+    }
     if (!reportText && !imagePreview) {
       addToast("Missing Information", "Please enter a report observation before analyzing.", "warning");
       return;
@@ -75,9 +79,14 @@ export const Analyzer: React.FC = () => {
     setIsAnalyzing(true);
 
     try {
-      // Since we are running in frontend-only prototype mode without the Node backend,
-      // we use the mock API service to simulate the Prahari NLP processing.
-      const mockAnalysis = await api.analyzeReport(reportText || "Visual observation.");
+      // Forward report narrative and operational metadata (site, zone, activity)
+      const mockAnalysis = await api.analyzeReport(reportText || "Visual observation.", {
+        site,
+        zone,
+        activity: activity || "Field Operations",
+        date,
+        time
+      });
       setResult(mockAnalysis);
     } catch (error) {
       console.error("Error:", error);
@@ -137,6 +146,7 @@ export const Analyzer: React.FC = () => {
           onClick={() => {
             setReportText("Contractor was operating the crane near the overhead power lines. The boom came within 2 meters of the live 11kV line. No spotter was present.");
             setActivity("Heavy Lifting");
+            setZone("Loading Bay");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors font-semibold text-xs"
         >
@@ -146,6 +156,7 @@ export const Analyzer: React.FC = () => {
           onClick={() => {
             setReportText("Plant operator ne bypass switch on karke machinery ko maintenance ke liye open kar diya. Lockout tagout (LOTO) apply nahi kiya tha. Achanak se motor start ho gayi.");
             setActivity("Maintenance");
+            setZone("Drilling Rig");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-pink-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20 hover:bg-pink-500/20 transition-colors font-semibold text-xs"
         >
@@ -155,6 +166,7 @@ export const Analyzer: React.FC = () => {
           onClick={() => {
             setReportText("A 20kg scaffold tube was dropped from the 3rd platform level and landed on the walkway below. No barricades were in place below the work area.");
             setActivity("Scaffolding");
+            setZone("Processing Area");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors font-semibold text-xs"
         >
@@ -164,6 +176,7 @@ export const Analyzer: React.FC = () => {
           onClick={() => {
             setReportText("Completed routine visual inspection of fire extinguishers in Sector 4. All tags updated, pins secured, and pressure gauges are in the green zone.");
             setActivity("Routine Inspection");
+            setZone("Storage Tanks");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors font-semibold text-xs"
         >
@@ -189,17 +202,30 @@ export const Analyzer: React.FC = () => {
                 </select>
               </div>
               <div>
-                <label htmlFor="zone-select" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">Zone</label>
-                <select id="zone-select" 
-                    className="w-full bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-700 rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white" value={zone}
+                <label htmlFor="zone-select" className="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-2">
+                  Zone <span className="text-red-500 font-bold">*</span>
+                </label>
+                <select 
+                  id="zone-select" 
+                  className={`w-full bg-slate-50 dark:bg-[#0A0F1C] border ${!zone ? 'border-red-400 ring-1 ring-red-400/40' : 'border-slate-200 dark:border-slate-700'} rounded-lg p-2.5 text-sm font-medium text-slate-900 dark:text-white transition-all`} 
+                  value={zone}
                   onChange={(e) => setZone(e.target.value)}
+                  required
                 >
                   <option value="">Select zone...</option>
                   <option value="Processing Area">Processing Area</option>
                   <option value="Storage Tanks">Storage Tanks</option>
                   <option value="Loading Bay">Loading Bay</option>
                   <option value="Drilling Rig">Drilling Rig</option>
+                  <option value="Wellhead Manifold">Wellhead Manifold</option>
+                  <option value="Compressor Station">Compressor Station</option>
+                  <option value="Pipeline Corridor">Pipeline Corridor</option>
                 </select>
+                {!zone && (
+                  <p className="text-[11px] text-red-500 font-medium mt-1.5 flex items-center gap-1 animate-in fade-in">
+                    <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" /> Operational zone is mandatory
+                  </p>
+                )}
               </div>
             </div>
 
@@ -329,11 +355,14 @@ export const Analyzer: React.FC = () => {
 
             <button 
               onClick={runAnalysis}
-              disabled={isAnalyzing}
-              className="w-full py-3.5 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-white rounded-xl font-bold tracking-wide shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] active:shadow-inner active:ring-4 active:ring-orange-500/30 transition-all duration-300 flex items-center justify-center gap-2 group relative overflow-hidden"
+              disabled={isAnalyzing || !zone}
+              title={!zone ? "Please select a zone before analyzing" : undefined}
+              className={`w-full py-3.5 ${!zone ? 'opacity-50 cursor-not-allowed bg-slate-400 dark:bg-slate-700' : 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 shadow-lg shadow-orange-500/20 hover:shadow-orange-500/40 hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] active:shadow-inner active:ring-4 active:ring-orange-500/30'} text-white rounded-xl font-bold tracking-wide transition-all duration-300 flex items-center justify-center gap-2 group relative overflow-hidden`}
             >
               {/* Magic Shine Sweep */}
-              <div className="absolute top-0 -left-[100%] h-full w-[120%] skew-x-[25deg] bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:left-[100%] transition-all duration-1000 ease-in-out z-0" />
+              {zone && (
+                <div className="absolute top-0 -left-[100%] h-full w-[120%] skew-x-[25deg] bg-gradient-to-r from-transparent via-white/30 to-transparent group-hover:left-[100%] transition-all duration-1000 ease-in-out z-0" />
+              )}
               
               <div className="relative z-10 flex items-center gap-2">
                 {isAnalyzing ? (
@@ -341,7 +370,7 @@ export const Analyzer: React.FC = () => {
                 ) : (
                   <Sparkles className="w-4 h-4 text-orange-100 group-hover:animate-pulse" />
                 )}
-                <span className="tracking-wide">{isAnalyzing ? "Processing with Prahari AI..." : "Run AI Classifier"}</span>
+                <span className="tracking-wide">{isAnalyzing ? "Processing with Prahari AI..." : !zone ? "Select a Zone to Run AI Classifier" : "Run AI Classifier"}</span>
               </div>
             </button>
           </div>
@@ -436,11 +465,11 @@ export const Analyzer: React.FC = () => {
                   </div>
                   <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800">
                     <span className="block text-[10px] text-slate-500 mb-1">Activity:</span>
-                    <span className="text-sm font-bold text-slate-900 dark:text-slate-200">{result.activity}</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-200">{activity || result.activity}</span>
                   </div>
                   <div className="p-4 rounded-xl bg-slate-50 dark:bg-[#0A0F1C] border border-slate-200 dark:border-slate-800">
-                    <span className="block text-[10px] text-slate-500 mb-1">Location:</span>
-                    <span className="text-sm font-bold text-slate-900 dark:text-slate-200">{result.location}</span>
+                    <span className="block text-[10px] text-slate-500 mb-1">Zone:</span>
+                    <span className="text-sm font-bold text-slate-900 dark:text-slate-200">{zone || result.location}</span>
                   </div>
                 </div>
 

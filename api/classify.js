@@ -76,9 +76,9 @@ If none of these is supported by the report, return "None".
 
 5. Identify the potential barrier/control failure.
 
-6. Identify the activity involved.
+6. Identify the activity involved (use provided Activity "${activity || 'General Operations'}" if suitable).
 
-7. Identify the location/zone involved.
+7. Identify the location/zone involved (use provided Zone "${zone || 'Processing Area'}" if suitable).
 
 8. Identify the main evidence from the report that caused the classification.
 
@@ -190,6 +190,9 @@ ADDITIONAL RULES:
         category: category,
         iogpLifeSavingRule: rule,
         barrierFailure: isSif ? "Administrative Control / Permit Violation" : "PPE Non-compliance",
+        activity: activity || "Field Operations",
+        location: zone || "Processing Area",
+        zone: zone || "Processing Area",
         recommendedActions: [
           "Immediately stop work and secure the area.",
           "Review and re-validate the Permit to Work.",
@@ -207,6 +210,16 @@ ADDITIONAL RULES:
 
     aiText = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
     const result = JSON.parse(aiText);
+
+    if (zone) {
+      result.zone = zone;
+      if (!result.location || result.location.toLowerCase() === 'various' || result.location.toLowerCase() === 'n/a') {
+        result.location = zone;
+      }
+    }
+    if (activity && (!result.activity || result.activity.toLowerCase() === 'various' || result.activity.toLowerCase() === 'n/a')) {
+      result.activity = activity;
+    }
 
     return res.status(200).json(result);
   } catch (error) {

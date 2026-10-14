@@ -55,19 +55,19 @@ export const HeatMap: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border rounded-xl p-4 shadow-sm">
             
             {viewMode === 'MACRO' ? (
-              <div className="flex items-center gap-4">
+              <>
                 <div className="flex items-center gap-2 text-[10px] font-mono text-slate-500 uppercase tracking-widest bg-slate-50 dark:bg-[#0D1117] border border-slate-200 dark:border-dark-border rounded-lg pl-2 pr-4 py-1 w-full sm:w-auto">
                   <Map className="w-4 h-4" />
                   <span>STATE VIEW (ASSAM, INDIA)</span>
                 </div>
-                {/* Legend beside State View */}
-                <div className="hidden md:flex items-center gap-2 text-[10px] font-bold font-mono uppercase tracking-widest border border-slate-200 dark:border-dark-border rounded-lg px-2 py-1">
+                {/* Legend on the right */}
+                <div className="flex items-center gap-2 text-[10px] font-bold font-mono uppercase tracking-widest border border-slate-200 dark:border-dark-border rounded-lg px-2 py-1">
                   <div className="flex items-center gap-1 text-sky-500"><div className="w-2 h-2 rounded-full bg-sky-500"></div> LOW</div>
                   <div className="flex items-center gap-1 text-emerald-500"><div className="w-2 h-2 rounded-full bg-emerald-500"></div> MEDIUM</div>
                   <div className="flex items-center gap-1 text-amber-500"><div className="w-2 h-2 rounded-full bg-amber-500"></div> HIGH</div>
                   <div className="flex items-center gap-1 text-red-500"><div className="w-2 h-2 rounded-full bg-red-500"></div> CRITICAL</div>
                 </div>
-              </div>
+              </>
             ) : (
               <div className="flex items-center gap-2">
                 <button 

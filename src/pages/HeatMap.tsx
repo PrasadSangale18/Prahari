@@ -43,7 +43,7 @@ export const HeatMap: React.FC = () => {
       className="space-y-6">
 
       <PageHeader 
-        title="Next-Shift Risk Radar" 
+        title="Shift Radar" 
         subtitle="Predictive operational view: Next shift planned jobs, open critical actions, and high-risk zones."
       />
 
@@ -97,11 +97,6 @@ export const HeatMap: React.FC = () => {
                 </div>
               </div>
             )}
-            
-            <div className="flex items-center gap-2 text-[10px] font-mono font-bold text-teal-600 dark:text-teal-400 bg-teal-500/10 px-2 py-1 rounded border border-teal-500/20 shrink-0">
-              <div className="w-1.5 h-1.5 rounded-full bg-teal-500 dark:bg-teal-400 animate-pulse"></div>
-              LIVE TELEMETRY
-            </div>
           </div>
 
           {/* The Actual Map Content */}

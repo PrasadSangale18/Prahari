@@ -110,7 +110,6 @@ export const Sites: React.FC = () => {
             </p>
           </div>
           <div className="flex items-center gap-4">
-            <span className="text-xs font-mono text-slate-500 dark:text-slate-400">{sites.length} Active Installations</span>
             <button
               onClick={() => setIsAddingSite(true)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-orange-500 text-white hover:bg-orange-600 transition-colors shadow-sm"

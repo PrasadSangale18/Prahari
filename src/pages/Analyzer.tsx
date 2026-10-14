@@ -1,8 +1,9 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { Play, AlertTriangle, ShieldCheck, Clock, Sparkles, Mic, Image as ImageIcon, X, Languages, FileText, CheckCircle2, BrainCircuit } from 'lucide-react';
 import { PageHeader } from '../components/common/PageHeader';
 import { mockSites } from '../data/mockSites';
 import { mockReports } from '../data/mockReports';
+import { getZonesForSite } from '../data/mockBlueprintZones';
 import { api } from '../services/api';
 import { useSafety } from '../context/SafetyContext';
 import { useSpeechToText } from '../utils/useSpeechToText';
@@ -14,9 +15,18 @@ export const Analyzer: React.FC = () => {
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
   const [useCurrentTime, setUseCurrentTime] = useState(false);
-  const [zone, setZone] = useState('Processing Area');
+  const [zone, setZone] = useState('Processing Unit');
   const [activity, setActivity] = useState('');
   const [reportText, setReportText] = useState(() => localStorage.getItem('prahari_draft_report') || '');
+
+  const availableZones = useMemo(() => getZonesForSite(site), [site]);
+
+  useEffect(() => {
+    const zonesForSite = getZonesForSite(site);
+    if (!zonesForSite.includes(zone)) {
+      setZone(zonesForSite[0] || '');
+    }
+  }, [site]);
 
   // Auto-save draft to localStorage (UX Rule G12)
   useEffect(() => {
@@ -144,9 +154,10 @@ export const Analyzer: React.FC = () => {
         <span className="font-bold text-slate-500 uppercase tracking-widest text-[10px] w-full sm:w-auto mr-2">Demo Scenarios:</span>
         <button 
           onClick={() => {
+            setSite("Duliajan Central Processing Facility");
             setReportText("Contractor was operating the crane near the overhead power lines. The boom came within 2 meters of the live 11kV line. No spotter was present.");
             setActivity("Heavy Lifting");
-            setZone("Loading Bay");
+            setZone("Loading / Unloading");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 hover:bg-blue-500/20 transition-colors font-semibold text-xs"
         >
@@ -154,9 +165,10 @@ export const Analyzer: React.FC = () => {
         </button>
         <button 
           onClick={() => {
+            setSite("Duliajan Central Processing Facility");
             setReportText("Plant operator ne bypass switch on karke machinery ko maintenance ke liye open kar diya. Lockout tagout (LOTO) apply nahi kiya tha. Achanak se motor start ho gayi.");
             setActivity("Maintenance");
-            setZone("Drilling Rig");
+            setZone("Processing Unit");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-pink-500/10 text-pink-600 dark:text-pink-400 border border-pink-500/20 hover:bg-pink-500/20 transition-colors font-semibold text-xs"
         >
@@ -164,9 +176,10 @@ export const Analyzer: React.FC = () => {
         </button>
         <button 
           onClick={() => {
+            setSite("Duliajan Central Processing Facility");
             setReportText("A 20kg scaffold tube was dropped from the 3rd platform level and landed on the walkway below. No barricades were in place below the work area.");
             setActivity("Scaffolding");
-            setZone("Processing Area");
+            setZone("Workshop");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 hover:bg-amber-500/20 transition-colors font-semibold text-xs"
         >
@@ -174,9 +187,10 @@ export const Analyzer: React.FC = () => {
         </button>
         <button 
           onClick={() => {
+            setSite("Duliajan Central Processing Facility");
             setReportText("Completed routine visual inspection of fire extinguishers in Sector 4. All tags updated, pins secured, and pressure gauges are in the green zone.");
             setActivity("Routine Inspection");
-            setZone("Storage Tanks");
+            setZone("Administration");
           }}
           className="flex items-center gap-2 px-3 py-1.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 hover:bg-emerald-500/20 transition-colors font-semibold text-xs"
         >
@@ -213,13 +227,9 @@ export const Analyzer: React.FC = () => {
                   required
                 >
                   <option value="">Select zone...</option>
-                  <option value="Processing Area">Processing Area</option>
-                  <option value="Storage Tanks">Storage Tanks</option>
-                  <option value="Loading Bay">Loading Bay</option>
-                  <option value="Drilling Rig">Drilling Rig</option>
-                  <option value="Wellhead Manifold">Wellhead Manifold</option>
-                  <option value="Compressor Station">Compressor Station</option>
-                  <option value="Pipeline Corridor">Pipeline Corridor</option>
+                  {availableZones.map((z) => (
+                    <option key={z} value={z}>{z}</option>
+                  ))}
                 </select>
                 {!zone && (
                   <p className="text-[11px] text-red-500 font-medium mt-1.5 flex items-center gap-1 animate-in fade-in">

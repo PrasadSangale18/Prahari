@@ -191,8 +191,8 @@ ADDITIONAL RULES:
         iogpLifeSavingRule: rule,
         barrierFailure: isSif ? "Administrative Control / Permit Violation" : "PPE Non-compliance",
         activity: activity || "Field Operations",
-        location: zone || "Processing Area",
-        zone: zone || "Processing Area",
+        location: zone || "Processing Unit",
+        zone: zone || "Processing Unit",
         recommendedActions: [
           "Immediately stop work and secure the area.",
           "Review and re-validate the Permit to Work.",

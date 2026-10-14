@@ -19,7 +19,7 @@ export const api = {
    * Analyze a single safety report narrative using the SIF Safety-NLP engine
    */
   async analyzeReport(rawText: string, metadata?: { site?: string; zone?: string; activity?: string; date?: string; time?: string }): Promise<AIAnalysisResult> {
-    const selectedZone = metadata?.zone || 'Processing Area';
+    const selectedZone = metadata?.zone || 'Processing Unit';
     const selectedActivity = metadata?.activity || 'General Maintenance';
     const selectedSite = metadata?.site || 'Duliajan Central Processing Facility';
 
@@ -43,7 +43,7 @@ export const api = {
           classification: (data.classification === 'SIF Potential' || data.isSif) ? 'SIF-Potential' : 'Non-SIF',
           confidence: (data.sifProbability || 85) / 100,
           severity: data.riskPriorityScore > 80 ? 'Critical' : (data.riskPriorityScore > 50 ? 'High' : 'Low'),
-          location: selectedZone || data.location || 'Processing Area',
+          location: selectedZone || data.location || 'Processing Unit',
           activity: selectedActivity || data.activity || 'Field Operations',
           lifeSavingRule: data.lifeSavingRule?.name || data.iogpLifeSavingRule || 'Work Authorization',
           barrierFailure: data.barrierFailure || 'None',

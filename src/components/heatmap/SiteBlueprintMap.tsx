@@ -158,9 +158,9 @@ export const SiteBlueprintMap: React.FC<SiteBlueprintMapProps> = ({
                     style={{ left: `${zone.x}%`, top: `${zone.y}%`, width: `${zone.w}%`, height: `${zone.h}%` }}
                     whileHover={{ scale: 1.02 }}
                   >
-                    <div className="flex flex-col items-center justify-center p-1 text-center pointer-events-none drop-shadow-lg">
-                      <zone.icon className={`w-5 h-5 mb-1 ${textClass}`} />
-                      <span className={`text-[8px] sm:text-[9px] font-bold tracking-widest uppercase ${textClass} max-w-[95%] break-words whitespace-normal leading-[1.1] drop-shadow-md`}>
+                    <div className="flex flex-col items-center justify-center p-1 text-center pointer-events-none drop-shadow-lg w-full h-full">
+                      <zone.icon className={`w-4 h-4 sm:w-5 sm:h-5 mb-1 ${textClass} shrink-0`} />
+                      <span className={`text-[8px] sm:text-[9.5px] font-bold tracking-tight uppercase ${textClass} px-1 break-normal hyphens-none text-center leading-[1.15] drop-shadow-md`}>
                         {zone.name}
                       </span>
                     </div>

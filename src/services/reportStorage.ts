@@ -1,5 +1,6 @@
 import { SafetyReport } from '../types/safety';
 import { mockReports } from '../data/mockReports';
+import { db } from '../db';
 
 const STORAGE_KEY_REPORTS = 'prahari_persisted_reports';
 const STORAGE_KEY_UPDATES = 'prahari_report_updates';
@@ -10,10 +11,12 @@ export class ReportStorageService {
   public isInitialized = false;
 
   private constructor() {
-    this.hydrateMockReports();
-    // Run background sync with backend /api/reports
+    this.hydrateFromIndexedDBAndLocalStorage();
+    
+    // Background sync with /api/reports if network is available
     if (typeof window !== 'undefined') {
-      setTimeout(() => this.syncFromBackend(), 150);
+      setTimeout(() => this.syncFromBackend(), 200);
+      window.addEventListener('online', () => this.syncFromBackend());
     }
   }
 
@@ -25,12 +28,17 @@ export class ReportStorageService {
   }
 
   /**
-   * Immediately hydrate mockReports in memory from localStorage on page load
+   * Hydrates in-memory reports from IndexedDB (Dexie) and localStorage synchronously & asynchronously
    */
   public hydrateMockReports(): void {
+    this.hydrateFromIndexedDBAndLocalStorage();
+  }
+
+  private async hydrateFromIndexedDBAndLocalStorage(): Promise<void> {
     if (typeof window === 'undefined') return;
 
     try {
+      // 1. First fast-load from localStorage for zero-latency synchronous rendering
       const persistedJson = localStorage.getItem(STORAGE_KEY_REPORTS);
       const updatesJson = localStorage.getItem(STORAGE_KEY_UPDATES);
       const deletedJson = localStorage.getItem(STORAGE_KEY_DELETED);
@@ -39,7 +47,7 @@ export class ReportStorageService {
       const updates: Record<string, Partial<SafetyReport>> = updatesJson ? JSON.parse(updatesJson) : {};
       const deletedIds: string[] = deletedJson ? JSON.parse(deletedJson) : [];
 
-      // Remove deleted reports from mockReports
+      // Remove deleted reports from in-memory array
       if (deletedIds.length > 0) {
         for (let i = mockReports.length - 1; i >= 0; i--) {
           if (deletedIds.includes(mockReports[i].id)) {
@@ -55,11 +63,10 @@ export class ReportStorageService {
         }
       }
 
-      // Prepend custom reports to mockReports if not already present
+      // Prepend custom reports to in-memory mockReports
       for (const report of customReports) {
         const existingIdx = mockReports.findIndex(r => r.id === report.id);
         if (existingIdx !== -1) {
-          // Merge updates
           Object.assign(mockReports[existingIdx], report, updates[report.id] || {});
         } else if (!deletedIds.includes(report.id)) {
           mockReports.unshift({
@@ -69,42 +76,76 @@ export class ReportStorageService {
         }
       }
 
+      // 2. Query IndexedDB for permanent long-term storage
+      try {
+        await db.seedInitialReports();
+        const dbReports = await db.reports.toArray();
+        if (dbReports && dbReports.length > 0) {
+          // Merge db reports into mockReports and localStorage
+          let hasNewReports = false;
+          const currentCustom = this.getCustomReports();
+
+          for (const rep of dbReports) {
+            if (!deletedIds.includes(rep.id)) {
+              const inMemIdx = mockReports.findIndex(m => m.id === rep.id);
+              if (inMemIdx === -1) {
+                mockReports.unshift(rep);
+                if (!currentCustom.some(c => c.id === rep.id)) {
+                  currentCustom.unshift(rep);
+                  hasNewReports = true;
+                }
+              }
+            }
+          }
+
+          if (hasNewReports) {
+            localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(currentCustom));
+          }
+        }
+      } catch (dbErr) {
+        console.debug('IndexedDB read fallback:', dbErr);
+      }
+
       this.isInitialized = true;
     } catch (e) {
-      console.warn('Failed to hydrate reports from localStorage:', e);
+      console.warn('Failed to hydrate reports from storage:', e);
     }
   }
 
   /**
-   * Fetch latest reports from /api/reports serverless endpoint and merge
+   * Fetch latest reports from /api/reports serverless endpoint and merge into IndexedDB + localStorage
    */
   public async syncFromBackend(): Promise<void> {
     try {
       const response = await fetch('/api/reports', { method: 'GET' });
       if (response.ok) {
-        const data = await response.json();
-        if (data && Array.isArray(data.reports)) {
-          const remoteReports: SafetyReport[] = data.reports;
-          const currentCustom = this.getCustomReports();
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await response.json();
+          if (data && Array.isArray(data.reports)) {
+            const remoteReports: SafetyReport[] = data.reports;
+            const currentCustom = this.getCustomReports();
 
-          // Merge remote reports into local storage
-          let changed = false;
-          remoteReports.forEach(r => {
-            if (!currentCustom.some(c => c.id === r.id)) {
-              currentCustom.unshift(r);
-              changed = true;
+            let changed = false;
+            for (const r of remoteReports) {
+              if (!currentCustom.some(c => c.id === r.id)) {
+                currentCustom.unshift(r);
+                changed = true;
+                // Save to IndexedDB
+                await db.reports.put(r).catch(() => {});
+              }
             }
-          });
 
-          if (changed) {
-            localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(currentCustom));
-            this.hydrateMockReports();
+            if (changed) {
+              localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(currentCustom));
+              this.hydrateMockReports();
+              window.dispatchEvent(new CustomEvent('prahari-reports-updated'));
+            }
           }
         }
       }
     } catch (err) {
-      // Offline or local dev without server
-      console.debug('Background backend sync skipped:', err);
+      console.debug('Background backend sync skipped (offline or local):', err);
     }
   }
 
@@ -122,7 +163,7 @@ export class ReportStorageService {
   }
 
   /**
-   * Return full active list of safety reports
+   * Return full active list of safety reports (synchronous for components)
    */
   public getActiveReports(): SafetyReport[] {
     this.hydrateMockReports();
@@ -130,18 +171,45 @@ export class ReportStorageService {
   }
 
   /**
-   * Save a single safety report permanently
+   * Asynchronous getter from IndexedDB (guaranteed persistent across browser refreshes)
+   */
+  public async getReportsFromDatabase(): Promise<SafetyReport[]> {
+    try {
+      await db.seedInitialReports();
+      const dbList = await db.reports.toArray();
+      if (dbList && dbList.length > 0) {
+        return dbList.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+      }
+    } catch (err) {
+      console.warn('Dexie getReportsFromDatabase fallback:', err);
+    }
+    return this.getActiveReports();
+  }
+
+  /**
+   * Save a single safety report permanently to IndexedDB, localStorage, and Backend
    */
   public async saveReport(report: SafetyReport): Promise<SafetyReport> {
-    const customReports = this.getCustomReports();
-    const updated = [report, ...customReports.filter(r => r.id !== report.id)];
-
-    // Persist to localStorage immediately
-    if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(updated));
+    // 1. Write to IndexedDB immediately (Rock-solid local database)
+    try {
+      await db.reports.put(report);
+    } catch (dbErr) {
+      console.warn('Dexie put error:', dbErr);
     }
 
-    // Update in-memory mockReports
+    // 2. Persist to localStorage (Instant secondary backup)
+    const customReports = this.getCustomReports();
+    const updated = [report, ...customReports.filter(r => r.id !== report.id)];
+    if (typeof window !== 'undefined') {
+      try {
+        localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(updated));
+        localStorage.setItem('prahari_last_submitted_report', JSON.stringify(report));
+      } catch (lsErr) {
+        console.warn('LocalStorage save error:', lsErr);
+      }
+    }
+
+    // 3. Update in-memory mockReports so all views update immediately
     const existingIdx = mockReports.findIndex(r => r.id === report.id);
     if (existingIdx !== -1) {
       mockReports[existingIdx] = report;
@@ -149,15 +217,21 @@ export class ReportStorageService {
       mockReports.unshift(report);
     }
 
-    // Asynchronously sync to backend /api/reports
+    // 4. Asynchronously push to backend serverless API
     try {
       fetch('/api/reports', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(report)
-      }).catch(err => console.debug('Backend report save fallback:', err));
+      }).catch(err => console.debug('Backend report save skipped:', err));
     } catch {
       // ignore
+    }
+
+    // 5. Broadcast global event so any active component can re-render
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('prahari-report-saved', { detail: report }));
+      window.dispatchEvent(new CustomEvent('prahari-reports-updated'));
     }
 
     return report;
@@ -167,6 +241,14 @@ export class ReportStorageService {
    * Save multiple reports permanently (e.g. from Bulk Import)
    */
   public async saveMultipleReports(newReports: SafetyReport[]): Promise<void> {
+    // 1. Bulk put into IndexedDB
+    try {
+      await db.reports.bulkPut(newReports);
+    } catch (dbErr) {
+      console.warn('Dexie bulkPut error:', dbErr);
+    }
+
+    // 2. Update localStorage
     const customReports = this.getCustomReports();
     const map = new Map<string, SafetyReport>();
     newReports.forEach(r => map.set(r.id, r));
@@ -176,10 +258,14 @@ export class ReportStorageService {
 
     const merged = Array.from(map.values());
     if (typeof window !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(merged));
+      try {
+        localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(merged));
+      } catch (lsErr) {
+        console.warn('LocalStorage bulk save error:', lsErr);
+      }
     }
 
-    // Prepend to mockReports
+    // 3. Prepend to mockReports in memory
     for (let i = newReports.length - 1; i >= 0; i--) {
       const r = newReports[i];
       if (!mockReports.some(m => m.id === r.id)) {
@@ -187,7 +273,7 @@ export class ReportStorageService {
       }
     }
 
-    // Sync to backend
+    // 4. Background push to backend
     for (const r of newReports.slice(0, 10)) {
       try {
         fetch('/api/reports', {
@@ -199,19 +285,30 @@ export class ReportStorageService {
         // ignore
       }
     }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('prahari-reports-updated'));
+    }
   }
 
   /**
    * Update report status or actionTaken permanently
    */
   public async updateReport(id: string, updates: Partial<SafetyReport>): Promise<boolean> {
-    // 1. Update in-memory
+    // 1. Update in IndexedDB
+    try {
+      await db.reports.update(id, updates);
+    } catch (dbErr) {
+      console.warn('Dexie update error:', dbErr);
+    }
+
+    // 2. Update in-memory
     const rep = mockReports.find(r => r.id === id);
     if (rep) {
       Object.assign(rep, updates);
     }
 
-    // 2. Persist update in localStorage
+    // 3. Persist update in localStorage
     if (typeof window !== 'undefined') {
       try {
         const raw = localStorage.getItem(STORAGE_KEY_UPDATES);
@@ -219,7 +316,6 @@ export class ReportStorageService {
         map[id] = { ...(map[id] || {}), ...updates };
         localStorage.setItem(STORAGE_KEY_UPDATES, JSON.stringify(map));
 
-        // Also update in prahari_persisted_reports if it's a custom report
         const custom = this.getCustomReports();
         const cIdx = custom.findIndex(c => c.id === id);
         if (cIdx !== -1) {
@@ -231,7 +327,7 @@ export class ReportStorageService {
       }
     }
 
-    // 3. Sync to backend
+    // 4. Sync to backend
     try {
       fetch('/api/reports', {
         method: 'PATCH',
@@ -242,20 +338,31 @@ export class ReportStorageService {
       // ignore
     }
 
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('prahari-reports-updated'));
+    }
+
     return true;
   }
 
   /**
-   * Delete report permanently
+   * Delete report permanently from IndexedDB, localStorage, and backend
    */
   public async deleteReport(id: string): Promise<boolean> {
-    // 1. Remove from in-memory mockReports
+    // 1. Delete from IndexedDB
+    try {
+      await db.reports.delete(id);
+    } catch (dbErr) {
+      console.warn('Dexie delete error:', dbErr);
+    }
+
+    // 2. Remove from in-memory mockReports
     const idx = mockReports.findIndex(r => r.id === id);
     if (idx !== -1) {
       mockReports.splice(idx, 1);
     }
 
-    // 2. Record deletion in localStorage
+    // 3. Record deletion in localStorage
     if (typeof window !== 'undefined') {
       try {
         const rawDeleted = localStorage.getItem(STORAGE_KEY_DELETED);
@@ -265,7 +372,6 @@ export class ReportStorageService {
           localStorage.setItem(STORAGE_KEY_DELETED, JSON.stringify(deleted));
         }
 
-        // Remove from prahari_persisted_reports if present
         const custom = this.getCustomReports();
         const filtered = custom.filter(r => r.id !== id);
         localStorage.setItem(STORAGE_KEY_REPORTS, JSON.stringify(filtered));
@@ -274,7 +380,7 @@ export class ReportStorageService {
       }
     }
 
-    // 3. Sync delete to backend
+    // 4. Sync delete to backend
     try {
       fetch('/api/reports', {
         method: 'DELETE',
@@ -283,6 +389,10 @@ export class ReportStorageService {
       }).catch(() => {});
     } catch {
       // ignore
+    }
+
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('prahari-reports-updated'));
     }
 
     return true;

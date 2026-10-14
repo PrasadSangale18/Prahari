@@ -1,8 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { mockSites, addMockSite } from '../data/mockSites';
-import { mockReports } from '../data/mockReports';
-import { SiteSafetyProfile } from '../types/safety';
+import { api } from '../services/api';
+import { SiteSafetyProfile, SafetyReport } from '../types/safety';
 import { Badge } from '../components/common/Badge';
 import { ReportTable } from '../components/reports/ReportTable';
 import { Modal } from '../components/common/Modal';
@@ -31,12 +31,25 @@ type SortOrder = 'asc' | 'desc';
 export const Sites: React.FC = () => {
   const [sites, setSites] = useState<SiteSafetyProfile[]>(mockSites);
   const [selectedSite, setSelectedSite] = useState<SiteSafetyProfile | null>(null);
+  const [allReports, setAllReports] = useState<SafetyReport[]>([]);
   const [isAddingSite, setIsAddingSite] = useState(false);
   const [newSiteName, setNewSiteName] = useState('');
   const [newSiteType, setNewSiteType] = useState('');
   
   const [sortField, setSortField] = useState<SortField>('rank');
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc');
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      const data = await api.getReports();
+      setAllReports(data);
+    };
+    fetchReports();
+
+    const handleUpdate = () => fetchReports();
+    window.addEventListener('prahari-reports-updated', handleUpdate);
+    return () => window.removeEventListener('prahari-reports-updated', handleUpdate);
+  }, []);
 
   const handleSort = (field: SortField) => {
     if (sortField === field) {
@@ -83,7 +96,7 @@ export const Sites: React.FC = () => {
 
   // Find reports for the selected site
   const siteReports = selectedSite
-    ? mockReports.filter((r) => r.site.toLowerCase().includes(selectedSite.name.slice(0, 6).toLowerCase()))
+    ? allReports.filter((r) => r.site.toLowerCase().includes(selectedSite.name.slice(0, 6).toLowerCase()))
     : [];
 
   return (

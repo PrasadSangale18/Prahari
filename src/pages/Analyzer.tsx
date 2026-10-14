@@ -20,7 +20,14 @@ export const Analyzer: React.FC = () => {
   const [zone, setZone] = useState('Processing Unit');
   const [activity, setActivity] = useState('');
   const [reportText, setReportText] = useState(() => localStorage.getItem('prahari_draft_report') || '');
-  const [submittedReport, setSubmittedReport] = useState<any>(null);
+  const [submittedReport, setSubmittedReport] = useState<any>(() => {
+    try {
+      const raw = localStorage.getItem('prahari_last_submitted_report');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const availableZones = useMemo(() => getZonesForSite(site), [site]);
@@ -185,6 +192,7 @@ export const Analyzer: React.FC = () => {
             <button
               onClick={() => {
                 setSubmittedReport(null);
+                localStorage.removeItem('prahari_last_submitted_report');
                 setReportText('');
                 setResult(null);
                 setImagePreview(null);

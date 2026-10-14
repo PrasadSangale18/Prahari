@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { mockBarrierFailures } from '../data/mockBarrierFailures';
-import { mockReports } from '../data/mockReports';
+import { api } from '../services/api';
 import { BarrierFailureProfile, SafetyReport } from '../types/safety';
 import { ReportTable } from '../components/reports/ReportTable';
 import { PageHeader } from '../components/common/PageHeader';
@@ -31,9 +31,22 @@ import {
 
 export const BarrierFailures: React.FC = () => {
   const [selectedBarrier, setSelectedBarrier] = useState<BarrierFailureProfile>(mockBarrierFailures[0]);
+  const [allReports, setAllReports] = useState<SafetyReport[]>([]);
+
+  useEffect(() => {
+    const fetchReports = async () => {
+      const data = await api.getReports();
+      setAllReports(data);
+    };
+    fetchReports();
+
+    const handleUpdate = () => fetchReports();
+    window.addEventListener('prahari-reports-updated', handleUpdate);
+    return () => window.removeEventListener('prahari-reports-updated', handleUpdate);
+  }, []);
 
   // Find reports matching selected barrier
-  const relatedReports = mockReports.filter(
+  const relatedReports = allReports.filter(
     (r) => r.barrierFailure.toLowerCase().includes(selectedBarrier.name.toLowerCase())
   );
 

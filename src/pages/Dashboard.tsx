@@ -62,7 +62,7 @@ export const Dashboard: React.FC = () => {
       setLoading(true);
       const [statsData, reportsData] = await Promise.all([
         api.getDashboardStats(timeframe),
-        api.getReports({ classification: 'High Risk' })
+        api.getReports()
       ]);
       setStats(statsData);
       setReports(reportsData);
@@ -70,6 +70,14 @@ export const Dashboard: React.FC = () => {
     };
 
     loadDashboardData();
+
+    const handleUpdate = () => {
+      loadDashboardData();
+    };
+    window.addEventListener('prahari-reports-updated', handleUpdate);
+    return () => {
+      window.removeEventListener('prahari-reports-updated', handleUpdate);
+    };
   }, [timeframe]);
 
   // Site vs Reports - Grouped bars showing SIF Potential and Non-SIF per site

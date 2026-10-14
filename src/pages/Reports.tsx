@@ -50,6 +50,14 @@ export const Reports: React.FC = () => {
     };
 
     fetchFiltered();
+
+    const handleUpdate = () => {
+      fetchFiltered();
+    };
+    window.addEventListener('prahari-reports-updated', handleUpdate);
+    return () => {
+      window.removeEventListener('prahari-reports-updated', handleUpdate);
+    };
   }, [search, filterClass, selectedSite, selectedRule, refreshTrigger]);
 
   // Sync search with URL search param
@@ -141,29 +149,27 @@ export const Reports: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-4 rounded-xl bg-white dark:bg-[#11161D] border border-orange-500/10">
              <div className="text-2xl font-extrabold text-orange-400">
-               {12 + (mockReports.length > 13 ? mockReports.slice(0, mockReports.length - 13).filter(r => r.status === 'Open').length : 0)}
+               {reports.filter(r => r.status === 'Open').length}
              </div>
              <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">Open Now</div>
              <div className="text-xs text-slate-400 mt-0.5">Priority control actions</div>
           </div>
           <div className="p-4 rounded-xl bg-white dark:bg-[#11161D] border border-emerald-500/10">
              <div className="text-2xl font-extrabold text-emerald-400">
-               {24 + (mockReports.length > 13 ? mockReports.slice(0, mockReports.length - 13).filter(r => r.status === 'Mitigated' || r.status === 'Closed').length : 0)}
+               {reports.filter(r => r.status === 'Mitigated' || r.status === 'Closed').length}
              </div>
-             <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">Closed this month</div>
+             <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">Closed / Mitigated</div>
              <div className="text-xs text-slate-400 mt-0.5">Verified locally</div>
           </div>
           <div className="p-4 rounded-xl bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border flex flex-col justify-center">
              <div className="text-sm text-slate-400 font-medium mb-1">Overall closure rate</div>
              <div className="text-3xl font-black text-slate-900 dark:text-white">
                {(() => {
-                 const newReports = mockReports.length > 13 ? mockReports.slice(0, mockReports.length - 13) : [];
-                 const totalOpen = 12 + newReports.filter(r => r.status === 'Open').length;
-                 const totalReview = 8 + newReports.filter(r => r.status === 'Under Investigation').length;
-                 const totalClosed = 24 + newReports.filter(r => r.status === 'Mitigated' || r.status === 'Closed').length;
-                 const total = totalOpen + totalReview + totalClosed;
-                 return Math.round((totalClosed / total) * 100);
-               })()}%
+                 const total = reports.length;
+                 if (total === 0) return '100%';
+                 const totalClosed = reports.filter(r => r.status === 'Mitigated' || r.status === 'Closed').length;
+                 return `${Math.round((totalClosed / total) * 100)}%`;
+               })()}
              </div>
           </div>
         </div>

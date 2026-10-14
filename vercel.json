@@ -1,6 +1,6 @@
 {
   "rewrites": [
-    { "source": "/((?!assets|demo_safety_reports\\.csv).*)", "destination": "/index.html" }
+    { "source": "/((?!api|assets|demo_safety_reports\\.csv).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

@@ -42,6 +42,7 @@ export const App: React.FC = () => {
               <Route path="reports" element={<Reports />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="barrier-failures" element={<BarrierFailures />} />
+              <Route path="shift-radar" element={<HeatMap />} />
               <Route path="heat-map" element={<HeatMap />} />
               <Route path="rules" element={<IOGPRules />} />
               <Route path="sites" element={<Sites />} />

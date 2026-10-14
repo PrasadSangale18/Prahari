@@ -150,7 +150,7 @@ export const Analyzer: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader 
-        title="AI / NLP Classifier" 
+        title="AI Analyzer"
         subtitle="Powered by Prahari Safety-NLP for accurate SIF potential detection in any language."
       />
 

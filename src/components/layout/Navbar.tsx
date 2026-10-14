@@ -82,10 +82,11 @@ export const Navbar: React.FC<NavbarProps> = ({ onMenuToggle, onDesktopMenuToggl
   const getPageTitle = () => {
     switch (location.pathname) {
       case '/': return 'Dashboard';
-      case '/analyzer': return 'AI / NLP Classifier';
+      case '/analyzer': return 'AI Analyzer';
       case '/reports': return 'Safety Reports';
       case '/analytics': return 'Analytics';
       case '/barrier-failures': return 'SIF Risk';
+      case '/shift-radar':
       case '/heat-map': return 'Shift Radar';
       case '/bulk-upload': return 'CSV Bulk Import';
       case '/rules': return 'IOGP Life-Saving Rules';

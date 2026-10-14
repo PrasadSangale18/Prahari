@@ -33,7 +33,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose, isDesktopOpen
     { name: 'CSV Bulk Import', path: '/bulk-upload', icon: UploadCloud },
     { name: 'Analytics', path: '/analytics', icon: LineChart },
     { name: 'SIF Risk', path: '/barrier-failures', icon: ShieldAlert },
-    { name: 'Shift Radar', path: '/heat-map', icon: LayoutGrid },
+    { name: 'Shift Radar', path: '/shift-radar', icon: LayoutGrid },
     { name: 'Sites', path: '/sites', icon: MapPin },
   ];
 

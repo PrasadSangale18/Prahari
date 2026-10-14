@@ -335,7 +335,106 @@ export const api = {
   async getBarrierFailures(): Promise<BarrierFailureProfile[]> {
     await delay(200);
     return mockBarrierFailures;
+  },
+
+  /**
+   * Generate an AI-powered morning safety briefing (Toolbox Talk)
+   */
+  async generateToolboxTalk(params?: { site?: string; topic?: string; language?: string }): Promise<ToolboxTalkResult> {
+    const site = params?.site || 'Duliajan Central Processing Facility';
+    const topic = params?.topic || 'Focus on Fall Hazards & LOTO';
+    const language = params?.language || 'en';
+
+    try {
+      const response = await fetch('/api/toolbox', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ site, topic, language })
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        return {
+          title: data.title || topic,
+          duration: data.duration || '3 mins',
+          speech: data.speech || '',
+          topic,
+          site,
+          keyTakeaways: data.keyTakeaways || [
+            'Verify full isolation before starting any maintenance.',
+            'Never step onto platforms without 100% tie-off and dual guardrails.',
+            'Invoke Stop Work Authority (SWA) immediately upon sighting uncertified equipment.'
+          ],
+          comprehensionQuestion: data.comprehensionQuestion || 'What is mandatory before stepping onto a platform today?',
+          comprehensionAnswer: data.comprehensionAnswer || 'Physical verification of dual-guardrails and 100% harness tie-off.'
+        };
+      }
+    } catch (e) {
+      console.warn('Toolbox API failed (using client fallback):', e);
+    }
+
+    await delay(1000);
+
+    if (language === 'hi') {
+      return {
+        title: "फॉल हेज़ार्ड्स एवं एनर्जी आइसोलेशन (LOTO) पर विशेष ध्यान",
+        duration: "3 मिनट",
+        topic,
+        site,
+        speech: `शुभ प्रभात टीम। आज की सुबह की शिफ्ट शुरू करने से पहले, मैं ${site} और पड़ोसी साइटों के कल के SIF-प्रिकर्सर विश्लेषण से सामने आए दो गंभीर मुद्दों पर बात करना चाहता हूँ।\n\nपहला, ऊंचाई पर काम करने के दौरान अनुचित बैरिकेडिंग के मामले सामने आए हैं। आज किसी भी प्लेटफॉर्म या मचान पर कदम रखने से पहले दोहरी रेलिंग (dual-guardrails) और 100% हार्नेस हुक-अप का भौतिक सत्यापन अनिवार्य है।\n\nदूसरा, मेंटेनेंस के दौरान बाईपास किए गए एनर्जी आइसोलेशन (LOTO) का मामला पकड़ा गया है। याद रखें: शून्य ऊर्जा सत्यापन (Zero Energy Verification) हमारा अनिवार्य नियम है। यदि लॉक सुरक्षित नहीं है तो काम तुरंत रोकें।\n\nआज के मुख्य नियम:\n1. काम शुरू करने से पहले वर्क परमिट और LOTO की दोबारा जांच करें।\n2. 1.8 मीटर से ऊपर काम करते समय हमेशा सर्टिफाइड हार्नेस का उपयोग करें।\n3. किसी भी असुरक्षित स्थिति पर 'स्टॉप वर्क अथॉरिटी' (SWA) का प्रयोग करें।\n\nसतर्क रहें, एक-दूसरे का ख्याल रखें। क्या किसी का कोई सवाल है?`,
+        keyTakeaways: [
+          "प्लेटफॉर्म पर कदम रखने से पहले दोहरी गार्डरेल और हार्नेस सत्यापित करें।",
+          "मेंटेनेंस से पहले शून्य ऊर्जा सत्यापन (LOTO) अनिवार्य है।",
+          "असुरक्षित स्थिति दिखने पर तुरंत स्टॉप वर्क अथॉरिटी (SWA) लागू करें।"
+        ],
+        comprehensionQuestion: "आज प्लेटफॉर्म पर कदम रखने से पहले क्या सत्यापित करना अनिवार्य है?",
+        comprehensionAnswer: "दोहरी रेलिंग और 100% हार्नेस हुक-अप की भौतिक जांच।"
+      };
+    }
+
+    if (language === 'as') {
+      return {
+        title: "উচ্চতাৰ বিপদ আৰু শক্তি বিচ্ছিন্নকৰণ (LOTO) ত বিশেষ সতৰ্কতা",
+        duration: "৩ মিনিট",
+        topic,
+        site,
+        speech: `সুপ্রভাত সকলোলৈ। আজিৰ শিফ্ট আৰম্ভ কৰাৰ পূৰ্বে, কালিৰ SIF-পূৰ্বাভাস বিশ্লেষণৰ পৰা ${site} ত ধৰা পৰা দুটা গুৰুত্বপূৰ্ণ বিপদৰ ওপৰত সকলোৰে মনোযোগ আকৰ্ষণ কৰিব বিচাৰোঁ।\n\nপ্ৰথমতে, উচ্চতাত কাম কৰোঁতে বেৰিকেড নথকাৰ বাবে পৰাৰ আশংকা ধৰা পৰিছে। আজি যিকোনো প্লেটফৰ্মত উঠাৰ আগতে দুয়োটা ৰেলিং আৰু চেফটি হাৰ্নেচ পৰীক্ষা কৰা বাধ্যতামূলক।\n\nদ্বিতীয়তে, শক্তি বিচ্ছিন্নকৰণ (LOTO) নকৰাকৈ মেচিন খোলাৰ প্ৰৱণতা দেখা গৈছে। শূন্য শক্তি নিশ্চিত নকৰাকৈ কোনো কাম আৰম্ভ নকৰিব।\n\nআজিৰ মূল দায়িত্ব:\n১. কামৰ আগতে ৱৰ্ক পাৰ্মিট আৰু LOTO নিশ্চিত কৰক।\n২. উচ্চতাত কাম কৰোঁতে ১০০% টাই-অফ নিশ্চিত কৰক।\n৩. কিবা বিপদ দেখিলে 'ষ্টপ ৱৰ্ক অথৰিটি' (SWA) ব্যৱহাৰ কৰক।\n\nসকলোৱে নিজৰ আৰু সহকৰ্মীৰ সুৰক্ষাৰ প্ৰতি লক্ষ্য ৰাখক। কাৰোবাৰ কিবা প্ৰশ্ন আছেনে?`,
+        keyTakeaways: [
+          "উচ্চতাত কাম কৰাৰ পূৰ্বে দুয়োটা ৰেলিং আৰু হাৰ্নেচ পৰীক্ষা কৰক।",
+          "মেচিন মেৰামতিৰ আগতে শূন্য শক্তি বিচ্ছিন্নকৰণ নিশ্চিত কৰক।",
+          "অসুৰক্ষিত কাম দেখা পালে ষ্টপ ৱৰ্ক অথৰিটি (SWA) প্ৰয়োগ কৰক।"
+        ],
+        comprehensionQuestion: "প্লেটফৰ্মত উঠাৰ আগতে কি পৰীক্ষা কৰা বাধ্যতামূলক?",
+        comprehensionAnswer: "দুয়োটা ৰেলিং আৰু ১০০% হাৰ্নেচ হুক-আপ।"
+      };
+    }
+
+    return {
+      title: "Focus on Fall Hazards & LOTO",
+      duration: "3 mins",
+      topic,
+      site,
+      speech: `Good morning team. Before we begin today's shift at ${site}, I want to highlight two critical trends from yesterday's SIF-precursor analysis.\n\nFirst, we intercepted multiple fall-hazard near-misses involving missing mid-rails and improper barricading. Anyone working at height today must physically verify dual-guardrails are in place and maintain 100% harness tie-off before stepping onto any platform.\n\nSecond, the NLP engine flagged a bypassed Energy Isolation (LOTO) event during motor maintenance. This is a critical IOGP Life-Saving Rule. Zero energy verification is mandatory—not optional. Do not proceed with maintenance if you cannot verify the lock is secure and energy dissipated.\n\nToday's 3 non-negotiables:\n1. Verify Permit-to-Work and applied LOTO locks before touching energized lines.\n2. Inspect scaffold tags and barricades beneath work areas.\n3. Exercise your Stop Work Authority (SWA) without hesitation if conditions change.\n\nLet's keep our eyes open, look out for each other, and ensure everyone goes home safely today. Any questions?`,
+      keyTakeaways: [
+        "Physically verify dual-guardrails and 100% harness tie-off before stepping onto platforms.",
+        "Zero energy verification is mandatory prior to any mechanical or electrical maintenance.",
+        "Invoke Stop Work Authority (SWA) immediately upon sighting uncertified equipment or bypassed controls."
+      ],
+      comprehensionQuestion: "What is mandatory before stepping onto a platform today?",
+      comprehensionAnswer: "Physical verification of dual-guardrails and 100% harness tie-off."
+    };
   }
 };
+
+export interface ToolboxTalkResult {
+  title: string;
+  duration: string;
+  speech: string;
+  topic: string;
+  site: string;
+  keyTakeaways: string[];
+  comprehensionQuestion: string;
+  comprehensionAnswer: string;
+}
 
 

@@ -23,7 +23,7 @@
 <hr/>
 
 > [!IMPORTANT]
-> **SIH 2026 PROTOTYPE NOTICE**: This repository contains the Frontend React application and Edge AI integration prototype. It utilizes synthetic demo state and live API calls to Google Gemini for NLP analysis. It is designed to demonstrate the UI/UX, AI reasoning logic, and geospatial mapping capabilities for the hackathon presentation. No backend database (like PostgreSQL) is used in this edge-deployable prototype.
+> **SIH 2026 ENTERPRISE ARCHITECTURE**: PRAHARI integrates an edge-ready architecture featuring a persistent client-side database (Dexie IndexedDB `PrahariSafetyDB`) with automatic fallback to serverless endpoints (`/api/reports`), live multimodal AI reasoning powered by Google Gemini, full Role-Based Access Control (RBAC), and an AI Toolbox Talk generator with bilingual speech synthesis. All reports persist permanently across sessions and browser refreshes.
 
 ---
 
@@ -179,17 +179,21 @@ Follow these steps to run the Prahari prototype locally.
 
 ---
 
-## 10. 🔮 Evaluation & Future Improvements
+## 10. 🔮 Implementation Status & Enterprise Roadmap
 
-**Current Limitations:**
-*   This prototype currently relies on a simulated local database (`React Context`) for demonstration purposes.
-*   It does not feature persistent authentication or PostgreSQL/backend connectivity in its current edge-deployable state.
+**Implemented Core Capabilities (Production Live):**
+*   [x] **Persistent Database Layer**: Client-side IndexedDB (`Dexie.js`) + local storage cache + Vercel serverless persistence (`/api/reports`) guaranteeing reports survive browser reloads and offline sessions.
+*   [x] **Role-Based Access Control (RBAC)**: Distinct permissions and views for Executive / Chief HSE, Site Safety Engineers, and Field Crew.
+*   [x] **Multimodal AI Hazard Inspection**: Live photo upload and camera capture analyzed via Google Gemini Vision models for visual barrier defect detection.
+*   [x] **Automated Bulk CSV Ingestion**: High-throughput parser with chunked classification and real-time visual progress tracking.
+*   [x] **AI Morning Toolbox Talk Generator**: Precursor-informed morning safety speech synthesis in English & Hindi with Speech Synthesis (TTS), sentence-level karaoke tracking, QR attendance verification, and 15-member crew sign-off.
+*   [x] **Geospatial Shift Radar & Thermal Blueprint**: Interactive map of Oil India assets (Duliajan, Digboi, Moran, Naharkatiya) with 2D facility heatmap.
 
-**Planned Future Enhancements:**
-*   [ ] Integration with a Python (FastAPI/Celery) backend for asynchronous batch processing.
-*   [ ] Persistent PostgreSQL database for storing actual historical HSSE data.
-*   [ ] Multi-modal AI support (analyzing photos of hazards attached to reports).
-*   [ ] Role-based Access Control (RBAC) for different HSE tiers.
+**Enterprise Scaling Roadmap:**
+*   [ ] Integration with Oil India's enterprise SAP PM / Maximo ERP for automated maintenance work-order generation upon critical barrier failure.
+*   [ ] SCADA & intrinsically safe IoT sensor telemetry streams (e.g. fixed LEL gas sensors, flare stack optical cameras).
+*   [ ] Offline LoRaWAN field gateway synchronization for exploration rigs operating in zero-cellular zones.
+*   [ ] Fine-tuned domain LLM (OIL-Llama / Falcon) hosted on sovereign on-premise PSU infrastructure.
 
 ---
 

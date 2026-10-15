@@ -16,7 +16,8 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Layers,
-  Settings as SettingsIcon
+  Settings as SettingsIcon,
+  ExternalLink
 } from 'lucide-react';
 import { SidebarToggleButton } from './SidebarToggleButton';
 import { useSafety } from '../../context/SafetyContext';
@@ -213,15 +214,20 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
 
         
-        {/* Oil India Limited Badge */}
-        <div
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border"
+        {/* Oil India Limited Badge (External Link) */}
+        <a
+          href="https://www.oil-india.com/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:border-amber-400/50 transition-all group cursor-pointer shadow-sm"
+          title="Visit Official Oil India Limited Portal (oil-india.com)"
         >
-          <Building2 className="w-4 h-4 text-amber-400 shrink-0" />
-          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-wide">
+          <Building2 className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
+          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-wide group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors flex items-center gap-1.5">
             OIL INDIA LIMITED
+            <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-amber-400 transition-colors opacity-70 group-hover:opacity-100" />
           </span>
-        </div>
+        </a>
 
       </div>
     </header>

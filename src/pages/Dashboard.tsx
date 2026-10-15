@@ -295,7 +295,7 @@ export const Dashboard: React.FC = () => {
   const [toolboxTalk, setToolboxTalk] = useState<any>(null);
   const [isGeneratingTalk, setIsGeneratingTalk] = useState(false);
   const [toolboxMode, setToolboxMode] = useState<'view' | 'send'>('view');
-  const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'hi' | 'as'>('en');
+  const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'hi'>('en');
   const [selectedTopic, setSelectedTopic] = useState('Focus on Fall Hazards & LOTO');
   const [copiedSpeech, setCopiedSpeech] = useState(false);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
@@ -314,9 +314,25 @@ export const Dashboard: React.FC = () => {
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const sentencesQueueRef = useRef<string[]>([]);
   const currentSentenceIdxRef = useRef<number>(0);
+  const isUserStoppingRef = useRef<boolean>(false);
+
+  // Pre-warm browser voices on mount
+  useEffect(() => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.getVoices();
+      const onVoicesChanged = () => {
+        window.speechSynthesis.getVoices();
+      };
+      window.speechSynthesis.addEventListener('voiceschanged', onVoicesChanged);
+      return () => {
+        window.speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged);
+      };
+    }
+  }, []);
 
   // Stop speech playback and cleanup
   const stopAudio = () => {
+    isUserStoppingRef.current = true;
     if (speechHeartbeatRef.current) {
       clearInterval(speechHeartbeatRef.current);
       speechHeartbeatRef.current = null;
@@ -364,6 +380,10 @@ export const Dashboard: React.FC = () => {
 
   // Play next sentence in queue with browser garbage-collection protection
   const playSentenceAtIndex = (index: number) => {
+    if (isUserStoppingRef.current) {
+      return;
+    }
+
     const queue = sentencesQueueRef.current;
     if (index >= queue.length) {
       stopAudio();
@@ -389,62 +409,52 @@ export const Dashboard: React.FC = () => {
       // ignore
     }
 
-    // Select suitable voice if available
+    // Select suitable voice if available (English or Hindi)
     try {
       const voices = window.speechSynthesis.getVoices();
       if (voices && voices.length > 0) {
         let matchedVoice: SpeechSynthesisVoice | undefined;
         if (selectedLanguage === 'hi') {
-          matchedVoice = voices.find(v => v.lang.toLowerCase().includes('hi'));
-        } else if (selectedLanguage === 'as') {
-          matchedVoice = voices.find(v => v.lang.toLowerCase().includes('bn') || v.lang.toLowerCase().includes('as'));
+          matchedVoice = voices.find(v => 
+            v.lang.toLowerCase().replace('_', '-').startsWith('hi') ||
+            v.name.toLowerCase().includes('hindi') ||
+            v.name.includes('हिन्दी')
+          );
         } else {
-          matchedVoice = voices.find(v => v.lang.toLowerCase() === 'en-in') ||
+          matchedVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-in') ||
                          voices.find(v => v.lang.toLowerCase().startsWith('en') && v.localService) ||
                          voices.find(v => v.lang.toLowerCase().startsWith('en'));
         }
 
         if (matchedVoice) {
           utterance.voice = matchedVoice;
-          // CRITICAL: lang must match matchedVoice.lang to prevent Chromium synthesis-failed error
           utterance.lang = matchedVoice.lang;
         } else {
-          utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : (selectedLanguage === 'as' ? 'bn-IN' : 'en-US');
+          utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : 'en-US';
         }
       } else {
-        utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : (selectedLanguage === 'as' ? 'bn-IN' : 'en-US');
+        utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : 'en-US';
       }
     } catch {
-      utterance.lang = 'en-US';
+      utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : 'en-US';
     }
 
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
 
     utterance.onend = () => {
+      if (isUserStoppingRef.current) return;
       playSentenceAtIndex(index + 1);
     };
 
     utterance.onerror = (e) => {
-      console.warn("Speech synthesis sentence error:", e);
-      if (e.error !== 'interrupted' && e.error !== 'canceled') {
-        // If synthesis-failed occurs on sentence 0, retry once with browser default voice to ensure sound plays
-        if (e.error === 'synthesis-failed' && index === 0 && utterance.voice) {
-          try {
-            const fallback = new SpeechSynthesisUtterance(sentence);
-            fallback.rate = 0.95;
-            fallback.onend = () => playSentenceAtIndex(index + 1);
-            fallback.onerror = () => playSentenceAtIndex(index + 1);
-            window.speechSynthesis.speak(fallback);
-            return;
-          } catch {
-            // ignore
-          }
-        }
-        playSentenceAtIndex(index + 1);
-      } else {
+      console.warn(`TTS sentence ${index} status:`, e.error);
+      if (isUserStoppingRef.current) {
         stopAudio();
+        return;
       }
+      // Never crash or terminate on transient browser quirks; advance to keep user informed
+      playSentenceAtIndex(index + 1);
     };
 
     // Unpause if stuck
@@ -465,7 +475,7 @@ export const Dashboard: React.FC = () => {
     }
     if (!toolboxTalk?.speech) return;
 
-    stopAudio();
+    isUserStoppingRef.current = false;
 
     const sentences = getSentencesFromSpeech(toolboxTalk.speech);
     if (sentences.length === 0) return;
@@ -475,14 +485,30 @@ export const Dashboard: React.FC = () => {
     setIsPlayingAudio(true);
 
     // Keep-alive heartbeat interval to prevent Chrome background suspension
+    if (speechHeartbeatRef.current) {
+      clearInterval(speechHeartbeatRef.current);
+    }
     speechHeartbeatRef.current = window.setInterval(() => {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
-    }, 2500);
+    }, 2000);
 
-    // Directly and synchronously start playback to maintain user activation context
-    playSentenceAtIndex(0);
+    // If currently speaking, cleanly cancel first with a small delay so Chrome finishes queue flush
+    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+      setTimeout(() => {
+        if (!isUserStoppingRef.current) {
+          playSentenceAtIndex(0);
+        }
+      }, 50);
+    } else {
+      playSentenceAtIndex(0);
+    }
   };
 
   const generateToolboxTalk = async (topic = selectedTopic, lang = selectedLanguage) => {
@@ -523,7 +549,7 @@ export const Dashboard: React.FC = () => {
     }
   };
 
-  const handleLanguageChange = async (lang: 'en' | 'hi' | 'as') => {
+  const handleLanguageChange = async (lang: 'en' | 'hi') => {
     stopAudio();
     setSelectedLanguage(lang);
     await generateToolboxTalk(selectedTopic, lang);
@@ -694,21 +720,15 @@ export const Dashboard: React.FC = () => {
                 <div className="flex items-center p-1 bg-slate-100 dark:bg-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold">
                   <button 
                     onClick={() => handleLanguageChange('en')}
-                    className={`px-2.5 py-1 rounded-md transition-all ${selectedLanguage === 'en' ? 'bg-white dark:bg-slate-900 text-orange-500 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+                    className={`px-3 py-1 rounded-md transition-all ${selectedLanguage === 'en' ? 'bg-white dark:bg-slate-900 text-orange-500 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
                   >
                     English
                   </button>
                   <button 
                     onClick={() => handleLanguageChange('hi')}
-                    className={`px-2.5 py-1 rounded-md transition-all ${selectedLanguage === 'hi' ? 'bg-white dark:bg-slate-900 text-orange-500 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
+                    className={`px-3 py-1 rounded-md transition-all ${selectedLanguage === 'hi' ? 'bg-white dark:bg-slate-900 text-orange-500 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
                   >
                     हिन्दी
-                  </button>
-                  <button 
-                    onClick={() => handleLanguageChange('as')}
-                    className={`px-2.5 py-1 rounded-md transition-all ${selectedLanguage === 'as' ? 'bg-white dark:bg-slate-900 text-orange-500 shadow-sm font-bold' : 'text-slate-500 hover:text-slate-900 dark:hover:text-white'}`}
-                  >
-                    অসমীয়া
                   </button>
                 </div>
 

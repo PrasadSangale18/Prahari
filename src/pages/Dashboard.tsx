@@ -311,10 +311,18 @@ export const Dashboard: React.FC = () => {
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState<number | null>(null);
   const [speechSentences, setSpeechSentences] = useState<string[]>([]);
   const speechHeartbeatRef = useRef<number | null>(null);
+  const sentenceWatchdogRef = useRef<number | null>(null);
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const sentencesQueueRef = useRef<string[]>([]);
   const currentSentenceIdxRef = useRef<number>(0);
   const isUserStoppingRef = useRef<boolean>(false);
+
+  const clearSentenceWatchdog = () => {
+    if (sentenceWatchdogRef.current) {
+      clearTimeout(sentenceWatchdogRef.current);
+      sentenceWatchdogRef.current = null;
+    }
+  };
 
   // Pre-warm browser voices on mount
   useEffect(() => {
@@ -333,6 +341,7 @@ export const Dashboard: React.FC = () => {
   // Stop speech playback and cleanup
   const stopAudio = () => {
     isUserStoppingRef.current = true;
+    clearSentenceWatchdog();
     if (speechHeartbeatRef.current) {
       clearInterval(speechHeartbeatRef.current);
       speechHeartbeatRef.current = null;
@@ -362,7 +371,7 @@ export const Dashboard: React.FC = () => {
     };
   }, []);
 
-  // Split narrative into clear individual sentences for reliable chunked TTS
+  // Split narrative into clear individual sentences for reliable chunked TTS (supporting English & Hindi punctuation)
   const getSentencesFromSpeech = (text: string): string[] => {
     if (!text) return [];
     const cleanText = text
@@ -371,15 +380,16 @@ export const Dashboard: React.FC = () => {
       .replace(/\r/g, '');
 
     const rawSentences = cleanText
-      .split(/(?<=[.!?\n])\s+/)
+      .split(/(?<=[.!?\n।॥])\s+/)
       .map(s => s.trim())
       .filter(s => s.length > 0);
 
     return rawSentences.length > 0 ? rawSentences : [cleanText.trim()];
   };
 
-  // Play next sentence in queue with browser garbage-collection protection
+  // Play next sentence in queue with browser garbage-collection protection and hang watchdog
   const playSentenceAtIndex = (index: number) => {
+    clearSentenceWatchdog();
     if (isUserStoppingRef.current) {
       return;
     }
@@ -411,29 +421,25 @@ export const Dashboard: React.FC = () => {
 
     // Select suitable voice if available (English or Hindi)
     try {
-      const voices = window.speechSynthesis.getVoices();
-      if (voices && voices.length > 0) {
-        let matchedVoice: SpeechSynthesisVoice | undefined;
-        if (selectedLanguage === 'hi') {
-          matchedVoice = voices.find(v => 
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (selectedLanguage === 'hi') {
+        utterance.lang = 'hi-IN';
+        if (voices.length > 0) {
+          const hiVoice = voices.find(v => 
             v.lang.toLowerCase().replace('_', '-').startsWith('hi') ||
             v.name.toLowerCase().includes('hindi') ||
             v.name.includes('हिन्दी')
           );
-        } else {
-          matchedVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-in') ||
-                         voices.find(v => v.lang.toLowerCase().startsWith('en') && v.localService) ||
-                         voices.find(v => v.lang.toLowerCase().startsWith('en'));
-        }
-
-        if (matchedVoice) {
-          utterance.voice = matchedVoice;
-          utterance.lang = matchedVoice.lang;
-        } else {
-          utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : 'en-US';
+          if (hiVoice) utterance.voice = hiVoice;
         }
       } else {
-        utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : 'en-US';
+        utterance.lang = 'en-US';
+        if (voices.length > 0) {
+          const enVoice = voices.find(v => v.lang.toLowerCase().replace('_', '-') === 'en-in') ||
+                         voices.find(v => v.lang.toLowerCase().startsWith('en') && v.localService) ||
+                         voices.find(v => v.lang.toLowerCase().startsWith('en'));
+          if (enVoice) utterance.voice = enVoice;
+        }
       }
     } catch {
       utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : 'en-US';
@@ -442,20 +448,46 @@ export const Dashboard: React.FC = () => {
     utterance.rate = 0.95;
     utterance.pitch = 1.0;
 
+    let hasEndedOrError = false;
+
     utterance.onend = () => {
+      if (hasEndedOrError) return;
+      hasEndedOrError = true;
+      clearSentenceWatchdog();
       if (isUserStoppingRef.current) return;
       playSentenceAtIndex(index + 1);
     };
 
     utterance.onerror = (e) => {
-      console.warn(`TTS sentence ${index} status:`, e.error);
+      if (hasEndedOrError) return;
+      hasEndedOrError = true;
+      clearSentenceWatchdog();
+      console.warn(`TTS sentence ${index} notice:`, e.error);
       if (isUserStoppingRef.current) {
         stopAudio();
         return;
       }
-      // Never crash or terminate on transient browser quirks; advance to keep user informed
       playSentenceAtIndex(index + 1);
     };
+
+    // Watchdog timer: If Chrome silently hangs or freezes without onend, wake it or safely advance
+    const wordCount = sentence.split(/\s+/).length;
+    const timeoutMs = Math.max(3500, Math.ceil(wordCount * 500) + 2500);
+
+    sentenceWatchdogRef.current = window.setTimeout(() => {
+      if (hasEndedOrError) return;
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
+        window.speechSynthesis.resume();
+      }
+      // If still stalled after 2s, advance safely
+      sentenceWatchdogRef.current = window.setTimeout(() => {
+        if (!hasEndedOrError) {
+          hasEndedOrError = true;
+          playSentenceAtIndex(index + 1);
+        }
+      }, 2000);
+    }, timeoutMs);
 
     // Unpause if stuck
     if (window.speechSynthesis.paused) {
@@ -475,6 +507,7 @@ export const Dashboard: React.FC = () => {
     }
     if (!toolboxTalk?.speech) return;
 
+    clearSentenceWatchdog();
     isUserStoppingRef.current = false;
 
     const sentences = getSentencesFromSpeech(toolboxTalk.speech);
@@ -484,31 +517,28 @@ export const Dashboard: React.FC = () => {
     sentencesQueueRef.current = sentences;
     setIsPlayingAudio(true);
 
-    // Keep-alive heartbeat interval to prevent Chrome background suspension
+    // Keep-alive heartbeat interval: periodically pause/resume speaking to prevent Chrome's 15s freeze
     if (speechHeartbeatRef.current) {
       clearInterval(speechHeartbeatRef.current);
     }
     speechHeartbeatRef.current = window.setInterval(() => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
+        window.speechSynthesis.pause();
         window.speechSynthesis.resume();
       }
-    }, 2000);
+    }, 4000);
 
-    // If currently speaking, cleanly cancel first with a small delay so Chrome finishes queue flush
-    if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
-      try {
-        window.speechSynthesis.cancel();
-      } catch {
-        // ignore
-      }
-      setTimeout(() => {
-        if (!isUserStoppingRef.current) {
-          playSentenceAtIndex(0);
-        }
-      }, 50);
-    } else {
-      playSentenceAtIndex(0);
+    // Small 60ms delay so any previous cancel() completely settles in browser process
+    try {
+      window.speechSynthesis.cancel();
+    } catch {
+      // ignore
     }
+    setTimeout(() => {
+      if (!isUserStoppingRef.current) {
+        playSentenceAtIndex(0);
+      }
+    }, 60);
   };
 
   const generateToolboxTalk = async (topic = selectedTopic, lang = selectedLanguage) => {
@@ -1249,7 +1279,7 @@ export const Dashboard: React.FC = () => {
         <div className="border-b-2 border-slate-900 pb-4 mb-6 flex justify-between items-start">
           <div>
             <div className="text-xl font-black tracking-tight uppercase text-slate-900">OIL INDIA LIMITED</div>
-            <div className="text-xs font-semibold tracking-wider text-slate-600 uppercase">A Government of India Enterprise • HSSE Directorate</div>
+            <div className="text-xs font-semibold tracking-wider text-slate-600 uppercase">OIL HSSE Directorate • Standard Operating Directive</div>
             <div className="text-sm font-bold text-orange-600 mt-1">Duliajan Central Processing Facility (CPF)</div>
           </div>
           <div className="text-right text-xs">

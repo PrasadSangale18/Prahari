@@ -13,6 +13,16 @@
   </head>
   <body class="bg-slate-50 text-slate-900 dark:bg-[#080B10] dark:text-[#F1F5F9] antialiased transition-colors duration-200">
     <div id="root"></div>
+    <script>
+      // Clear legacy service workers and force fresh cache
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for (var r of registrations) {
+            r.unregister();
+          }
+        });
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   
     

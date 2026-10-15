@@ -311,21 +311,12 @@ export const Dashboard: React.FC = () => {
   const [currentSentenceIndex, setCurrentSentenceIndex] = useState<number | null>(null);
   const [speechSentences, setSpeechSentences] = useState<string[]>([]);
   const speechHeartbeatRef = useRef<number | null>(null);
-  const sentenceWatchdogRef = useRef<number | null>(null);
   const currentUtteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const sentencesQueueRef = useRef<string[]>([]);
   const currentSentenceIdxRef = useRef<number>(0);
 
-  const clearSentenceWatchdog = () => {
-    if (sentenceWatchdogRef.current) {
-      clearTimeout(sentenceWatchdogRef.current);
-      sentenceWatchdogRef.current = null;
-    }
-  };
-
   // Stop speech playback and cleanup
   const stopAudio = () => {
-    clearSentenceWatchdog();
     if (speechHeartbeatRef.current) {
       clearInterval(speechHeartbeatRef.current);
       speechHeartbeatRef.current = null;
@@ -355,27 +346,24 @@ export const Dashboard: React.FC = () => {
     };
   }, []);
 
-  // Split narrative into clear natural chunks without breaking on decimals or numbered lists
+  // Split narrative into clear individual sentences for reliable chunked TTS
   const getSentencesFromSpeech = (text: string): string[] => {
     if (!text) return [];
     const cleanText = text
       .replace(/[*#_~`]/g, '')
-      .replace(/•/g, ' ')
-      .replace(/\r\n/g, '\n')
-      .replace(/\r/g, '\n');
+      .replace(/•/g, '')
+      .replace(/\r/g, '');
 
-    // Split on newlines or punctuation followed by space and capital letter/quotes
     const rawSentences = cleanText
-      .split(/(?<=[.!?])\s+(?=[A-Z0-9"'\d])|\n+/)
+      .split(/(?<=[.!?\n])\s+/)
       .map(s => s.trim())
       .filter(s => s.length > 0);
 
     return rawSentences.length > 0 ? rawSentences : [cleanText.trim()];
   };
 
-  // Play next sentence in queue with browser garbage-collection protection and hang watchdog
+  // Play next sentence in queue with browser garbage-collection protection
   const playSentenceAtIndex = (index: number) => {
-    clearSentenceWatchdog();
     const queue = sentencesQueueRef.current;
     if (index >= queue.length) {
       stopAudio();
@@ -409,11 +397,10 @@ export const Dashboard: React.FC = () => {
           const hiVoice = voices.find(v => v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi'));
           if (hiVoice) utterance.voice = hiVoice;
         } else if (selectedLanguage === 'as') {
-          const asVoice = voices.find(v => v.lang.toLowerCase().includes('as') || v.lang.toLowerCase().includes('bn'));
+          const asVoice = voices.find(v => v.lang.toLowerCase().includes('bn') || v.lang.toLowerCase().includes('as'));
           if (asVoice) utterance.voice = asVoice;
         } else {
-          const enInVoice = voices.find(v => v.lang.toLowerCase() === 'en-in' || v.lang.toLowerCase().includes('in'));
-          const enVoice = enInVoice || voices.find(v => v.lang.toLowerCase().startsWith('en'));
+          const enVoice = voices.find(v => v.lang === 'en-IN' || v.lang.startsWith('en'));
           if (enVoice) utterance.voice = enVoice;
         }
       }
@@ -423,24 +410,16 @@ export const Dashboard: React.FC = () => {
 
     if (selectedLanguage === 'hi') utterance.lang = 'hi-IN';
     else if (selectedLanguage === 'as') utterance.lang = 'bn-IN';
-    else utterance.lang = 'en-US';
+    else utterance.lang = 'en-IN';
 
-    utterance.rate = 0.95;
+    utterance.rate = 0.94;
     utterance.pitch = 1.0;
 
-    let hasEndedOrError = false;
-
     utterance.onend = () => {
-      if (hasEndedOrError) return;
-      hasEndedOrError = true;
-      clearSentenceWatchdog();
       playSentenceAtIndex(index + 1);
     };
 
     utterance.onerror = (e) => {
-      if (hasEndedOrError) return;
-      hasEndedOrError = true;
-      clearSentenceWatchdog();
       console.warn("Speech synthesis sentence error:", e);
       if (e.error !== 'interrupted' && e.error !== 'canceled') {
         playSentenceAtIndex(index + 1);
@@ -448,25 +427,6 @@ export const Dashboard: React.FC = () => {
         stopAudio();
       }
     };
-
-    // Watchdog timer: If Chrome silently hangs or freezes without onend, wake it or safely advance
-    const wordCount = sentence.split(/\s+/).length;
-    const timeoutMs = Math.max(4500, Math.ceil(wordCount * 550) + 3500);
-
-    sentenceWatchdogRef.current = window.setTimeout(() => {
-      if (hasEndedOrError) return;
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
-        window.speechSynthesis.pause();
-        window.speechSynthesis.resume();
-      }
-      // If still stalled after 2.5s, advance to next sentence
-      sentenceWatchdogRef.current = window.setTimeout(() => {
-        if (!hasEndedOrError) {
-          hasEndedOrError = true;
-          playSentenceAtIndex(index + 1);
-        }
-      }, 2500);
-    }, timeoutMs);
 
     // Unpause if stuck
     if (window.speechSynthesis.paused) {
@@ -495,18 +455,15 @@ export const Dashboard: React.FC = () => {
     sentencesQueueRef.current = sentences;
     setIsPlayingAudio(true);
 
-    // Keep-alive heartbeat interval: periodically pause/resume speaking to prevent Chrome's 15s freeze
+    // Keep-alive heartbeat interval to prevent Chrome background suspension
     speechHeartbeatRef.current = window.setInterval(() => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.speaking) {
-        window.speechSynthesis.pause();
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window && window.speechSynthesis.paused) {
         window.speechSynthesis.resume();
       }
-    }, 4000);
+    }, 2500);
 
-    // Small delay so any previous cancel() completely settles
-    setTimeout(() => {
-      playSentenceAtIndex(0);
-    }, 60);
+    // Directly and synchronously start playback to maintain user activation context
+    playSentenceAtIndex(0);
   };
 
   const generateToolboxTalk = async (topic = selectedTopic, lang = selectedLanguage) => {

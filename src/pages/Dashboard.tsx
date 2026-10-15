@@ -393,26 +393,32 @@ export const Dashboard: React.FC = () => {
     try {
       const voices = window.speechSynthesis.getVoices();
       if (voices && voices.length > 0) {
+        let matchedVoice: SpeechSynthesisVoice | undefined;
         if (selectedLanguage === 'hi') {
-          const hiVoice = voices.find(v => v.lang.toLowerCase().includes('hi') || v.name.toLowerCase().includes('hindi'));
-          if (hiVoice) utterance.voice = hiVoice;
+          matchedVoice = voices.find(v => v.lang.toLowerCase().includes('hi'));
         } else if (selectedLanguage === 'as') {
-          const asVoice = voices.find(v => v.lang.toLowerCase().includes('bn') || v.lang.toLowerCase().includes('as'));
-          if (asVoice) utterance.voice = asVoice;
+          matchedVoice = voices.find(v => v.lang.toLowerCase().includes('bn') || v.lang.toLowerCase().includes('as'));
         } else {
-          const enVoice = voices.find(v => v.lang === 'en-IN' || v.lang.startsWith('en'));
-          if (enVoice) utterance.voice = enVoice;
+          matchedVoice = voices.find(v => v.lang.toLowerCase() === 'en-in') ||
+                         voices.find(v => v.lang.toLowerCase().startsWith('en') && v.localService) ||
+                         voices.find(v => v.lang.toLowerCase().startsWith('en'));
         }
+
+        if (matchedVoice) {
+          utterance.voice = matchedVoice;
+          // CRITICAL: lang must match matchedVoice.lang to prevent Chromium synthesis-failed error
+          utterance.lang = matchedVoice.lang;
+        } else {
+          utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : (selectedLanguage === 'as' ? 'bn-IN' : 'en-US');
+        }
+      } else {
+        utterance.lang = selectedLanguage === 'hi' ? 'hi-IN' : (selectedLanguage === 'as' ? 'bn-IN' : 'en-US');
       }
     } catch {
-      // ignore voice lookup failure
+      utterance.lang = 'en-US';
     }
 
-    if (selectedLanguage === 'hi') utterance.lang = 'hi-IN';
-    else if (selectedLanguage === 'as') utterance.lang = 'bn-IN';
-    else utterance.lang = 'en-IN';
-
-    utterance.rate = 0.94;
+    utterance.rate = 0.95;
     utterance.pitch = 1.0;
 
     utterance.onend = () => {
@@ -422,6 +428,19 @@ export const Dashboard: React.FC = () => {
     utterance.onerror = (e) => {
       console.warn("Speech synthesis sentence error:", e);
       if (e.error !== 'interrupted' && e.error !== 'canceled') {
+        // If synthesis-failed occurs on sentence 0, retry once with browser default voice to ensure sound plays
+        if (e.error === 'synthesis-failed' && index === 0 && utterance.voice) {
+          try {
+            const fallback = new SpeechSynthesisUtterance(sentence);
+            fallback.rate = 0.95;
+            fallback.onend = () => playSentenceAtIndex(index + 1);
+            fallback.onerror = () => playSentenceAtIndex(index + 1);
+            window.speechSynthesis.speak(fallback);
+            return;
+          } catch {
+            // ignore
+          }
+        }
         playSentenceAtIndex(index + 1);
       } else {
         stopAudio();

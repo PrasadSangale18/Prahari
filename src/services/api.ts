@@ -247,8 +247,8 @@ export const api = {
     site?: string;
     rule?: string;
   }): Promise<SafetyReport[]> {
-    await delay(150);
-    let results = [...reportStorage.getActiveReports()];
+    await delay(50);
+    let results = await reportStorage.getReportsFromDatabase();
 
     if (filters?.search) {
       const q = filters.search.toLowerCase();

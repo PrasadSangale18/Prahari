@@ -177,8 +177,27 @@ export class ReportStorageService {
     try {
       await db.seedInitialReports();
       const dbList = await db.reports.toArray();
+      
+      const customReports = this.getCustomReports();
+      const deletedJson = typeof window !== 'undefined' ? localStorage.getItem(STORAGE_KEY_DELETED) : null;
+      const deletedIds: string[] = deletedJson ? JSON.parse(deletedJson) : [];
+      
+      const map = new Map<string, SafetyReport>();
       if (dbList && dbList.length > 0) {
-        return dbList.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+        dbList.forEach(r => map.set(r.id, r));
+      }
+      customReports.forEach(r => {
+        if (!map.has(r.id)) {
+          map.set(r.id, r);
+          db.reports.put(r).catch(() => {});
+        }
+      });
+      
+      deletedIds.forEach(id => map.delete(id));
+      
+      const all = Array.from(map.values());
+      if (all.length > 0) {
+        return all.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
       }
     } catch (err) {
       console.warn('Dexie getReportsFromDatabase fallback:', err);

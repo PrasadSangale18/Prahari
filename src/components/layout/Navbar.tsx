@@ -218,91 +218,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border"
         >
           <Building2 className="w-4 h-4 text-amber-400 shrink-0" />
-          <div className="text-left">
-            <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 block leading-tight tracking-wide">
-              OIL INDIA LIMITED
-            </span>
-            <span className="text-[9px] text-slate-500 block leading-none font-mono">
-              Govt. of India Enterprise
-            </span>
-          </div>
+          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-wide">
+            OIL INDIA LIMITED
+          </span>
         </div>
 
-        {/* User Profile Avatar / Menu */}
-        <div className="relative lg:hidden" ref={userMenuRef}>
-          <button
-            onClick={() => {
-              setShowUserMenu(!showUserMenu);
-              setShowNotifications(false);
-            }}
-            className="flex items-center gap-2 p-1.5 pl-2 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-dark-cardHover transition-colors"
-          >
-            <div className="w-7 h-7 rounded-lg bg-blue-600/30 text-blue-700 dark:text-blue-400 border border-blue-500/40 flex items-center justify-center font-bold text-xs">
-              {user?.name ? user.name.slice(0, 2).toUpperCase() : 'PS'}
-            </div>
-            <div className="hidden lg:block text-left mr-1">
-              <span className="text-xs font-semibold text-slate-800 dark:text-slate-200 block leading-tight">
-                {user?.name || 'Prasad Sangale'}
-              </span>
-              <span className="text-[10px] text-slate-500 block leading-none">
-                {user?.role || 'Chief HSE Superintendent'}
-              </span>
-            </div>
-          </button>
-
-          {showUserMenu && (
-            <div className="absolute right-0 mt-2 w-72 rounded-2xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border shadow-2xl p-2 z-50 animate-in fade-in zoom-in-95">
-              <div className="p-4 flex items-center gap-4 border-b border-slate-200 dark:border-dark-border">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-500 to-indigo-600 text-white flex items-center justify-center font-bold text-lg shadow-inner shrink-0">
-                  {user?.name ? user.name.slice(0, 2).toUpperCase() : 'PS'}
-                </div>
-                <div className="text-left overflow-hidden">
-                  <p className="text-sm font-bold text-slate-900 dark:text-white leading-tight mb-0.5 truncate">{user?.name || 'Prasad Sangale'}</p>
-                  <p className="text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-2 truncate">{user?.email || 'prasadsangale@oilindia.in'}</p>
-                  <div className="flex items-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20 uppercase tracking-widest">
-                       <Building2 className="w-3 h-3 text-blue-500/70" /> ID: {user?.badgeId || 'OIL-HSE-8834'}
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-2 space-y-1">
-                <button
-                  onClick={() => {
-                    navigate('/model');
-                    setShowUserMenu(false);
-                  }}
-                  className="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-cardHover rounded-xl transition-colors flex items-center gap-3"
-                >
-                  <Layers className="w-4 h-4 text-slate-400" />
-                  System Architecture
-                </button>
-                <button
-                  onClick={() => {
-                    navigate('/settings');
-                    setShowUserMenu(false);
-                  }}
-                  className="w-full text-left px-3 py-2.5 text-xs font-bold text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-dark-cardHover rounded-xl transition-colors flex items-center gap-3"
-                >
-                  <SettingsIcon className="w-4 h-4 text-slate-400" />
-                  Settings
-                </button>
-                <div className="h-px bg-slate-200 dark:bg-dark-border my-1 mx-2" />
-                <button
-                  onClick={() => {
-                    logout();
-                    navigate('/login', { replace: true });
-                  }}
-                  className="w-full text-left px-3 py-2.5 text-xs font-bold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-xl transition-colors flex items-center gap-3"
-                >
-                  <LogOut className="w-4 h-4 text-red-500/70" />
-                  Secure Sign Out
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
       </div>
     </header>
   );

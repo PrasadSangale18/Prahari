@@ -1392,7 +1392,7 @@ export const Dashboard: React.FC = () => {
 
         <MetricCard loading={loading}
           title="Non-SIF"
-          value={stats?.nonSif ?? 312}
+          value={stats?.nonSif ?? 399}
           trend={stats?.nonSifTrend ?? '-4.3%'}
           icon={ShieldCheck}
           colorScheme="green"

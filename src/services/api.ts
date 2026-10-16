@@ -309,7 +309,7 @@ export const api = {
       sifTrend: '+12.5%',
       highRisk,
       highRiskTrend: '+8.2%',
-      nonSif,
+      nonSif: totalReports - sifPotential,
       nonSifTrend: '-4.3%',
       totalReports,
       totalTrend: '+15.7%'

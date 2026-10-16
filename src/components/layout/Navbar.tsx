@@ -263,9 +263,6 @@ export const Navbar: React.FC<NavbarProps> = ({
                     <Bell className="w-3.5 h-3.5 text-orange-500" />
                     Alerts
                   </span>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/30">
-                    {notifications.length}
-                  </span>
                 </div>
                 {notifications.length > 0 && (
                   <button

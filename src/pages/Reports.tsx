@@ -3,9 +3,8 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { mockReports } from '../data/mockReports';
-import { SafetyReport, DashboardStats } from '../types/safety';
+import { SafetyReport } from '../types/safety';
 import { ReportTable } from '../components/reports/ReportTable';
-import { MetricCard } from '../components/common/MetricCard';
 import {
   Search,
   Filter,
@@ -32,7 +31,6 @@ export const Reports: React.FC = () => {
   const { addToast, refreshTrigger } = useSafety();
 
   const [reports, setReports] = useState<SafetyReport[]>([]);
-  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [filterClass, setFilterClass] = useState(searchParams.get('class') || 'All');
@@ -42,16 +40,12 @@ export const Reports: React.FC = () => {
   useEffect(() => {
     const fetchFiltered = async () => {
       setLoading(true);
-      const [statsData, data] = await Promise.all([
-        api.getDashboardStats(),
-        api.getReports({
-          search,
-          classification: filterClass,
-          site: selectedSite,
-          rule: selectedRule
-        })
-      ]);
-      setStats(statsData);
+      const data = await api.getReports({
+        search,
+        classification: filterClass,
+        site: selectedSite,
+        rule: selectedRule
+      });
       setReports(data);
       setLoading(false);
     };
@@ -145,50 +139,40 @@ export const Reports: React.FC = () => {
         subtitle="Centralized repository of all field observations and near-misses. Monitor investigation status, track corrective actions, and export critical SIF data."
       />
 
-      {/* Top KPI Metric Cards Strip - Synchronized with Dashboard */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className={`rounded-2xl transition-all cursor-pointer ${filterClass === 'SIF-Potential' ? 'ring-2 ring-red-500 shadow-lg shadow-red-500/20' : ''}`}>
-          <MetricCard
-            loading={loading}
-            title="SIF Potential"
-            value={stats?.sifPotential ?? 29}
-            trend={stats?.sifTrend ?? '+12.5%'}
-            icon={AlertTriangle}
-            colorScheme="red"
-            subtitle="Precursors with fatal potential"
-            onClick={() => setFilterClass(filterClass === 'SIF-Potential' ? 'All' : 'SIF-Potential')}
-          />
+      {/* Control Effectiveness Widget */}
+      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#0D1117] border border-slate-200 dark:border-dark-border">
+        <div className="flex items-center justify-between mb-4">
+          <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Control Effectiveness
+          </span>
+          <span className="text-[10px] text-slate-500 font-mono">Corrective actions</span>
         </div>
-
-        <div className={`rounded-2xl transition-all cursor-pointer ${filterClass === 'Non-SIF' ? 'ring-2 ring-emerald-500 shadow-lg shadow-emerald-500/20' : ''}`}>
-          <MetricCard
-            loading={loading}
-            title="Non-SIF"
-            value={stats?.nonSif ?? 405}
-            trend={stats?.nonSifTrend ?? '-4.3%'}
-            icon={ShieldCheck}
-            colorScheme="green"
-            subtitle="Low-energy safe observations"
-            onClick={() => setFilterClass(filterClass === 'Non-SIF' ? 'All' : 'Non-SIF')}
-          />
-        </div>
-
-        <div className={`rounded-2xl transition-all cursor-pointer ${filterClass === 'All' ? 'ring-2 ring-blue-500/50 shadow-lg shadow-blue-500/10' : ''}`}>
-          <MetricCard
-            loading={loading}
-            title="Total Reports"
-            value={stats?.totalReports ?? 434}
-            trend={stats?.totalTrend ?? '+15.7%'}
-            icon={FileText}
-            colorScheme="blue"
-            subtitle="Processed by Safety-NLP engine"
-            onClick={() => {
-              setFilterClass('All');
-              setSelectedSite('All Sites');
-              setSelectedRule('All Rules');
-              setSearch('');
-            }}
-          />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#11161D] border border-orange-500/10">
+             <div className="text-2xl font-extrabold text-orange-400">
+               {reports.filter(r => r.status === 'Open').length}
+             </div>
+             <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">Open Now</div>
+             <div className="text-xs text-slate-400 mt-0.5">Priority control actions</div>
+          </div>
+          <div className="p-4 rounded-xl bg-white dark:bg-[#11161D] border border-emerald-500/10">
+             <div className="text-2xl font-extrabold text-emerald-400">
+               {reports.filter(r => r.status === 'Mitigated' || r.status === 'Closed').length}
+             </div>
+             <div className="text-[10px] text-slate-500 font-bold uppercase mt-1">Closed / Mitigated</div>
+             <div className="text-xs text-slate-400 mt-0.5">Verified locally</div>
+          </div>
+          <div className="p-4 rounded-xl bg-white dark:bg-[#11161D] border border-slate-200 dark:border-dark-border flex flex-col justify-center">
+             <div className="text-sm text-slate-400 font-medium mb-1">Overall closure rate</div>
+             <div className="text-3xl font-black text-slate-900 dark:text-white">
+               {(() => {
+                 const total = reports.length;
+                 if (total === 0) return '100%';
+                 const totalClosed = reports.filter(r => r.status === 'Mitigated' || r.status === 'Closed').length;
+                 return `${Math.round((totalClosed / total) * 100)}%`;
+               })()}
+             </div>
+          </div>
         </div>
       </div>
 

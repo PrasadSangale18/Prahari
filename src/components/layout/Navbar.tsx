@@ -242,8 +242,8 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
         )}
 
-        <div>
-          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate flex items-center gap-2">
+        <div className="hidden md:block min-w-0">
+          <h1 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white tracking-tight truncate flex items-center gap-2 max-w-[160px] lg:max-w-xs">
             {getPageTitle()}
           </h1>
         </div>
@@ -253,7 +253,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-auto">
         <Link
           to="/"
-          className="text-lg sm:text-2xl font-black tracking-[0.2em] sm:tracking-[0.25em] text-slate-900 dark:text-white uppercase font-mono select-none hover:text-orange-500 dark:hover:text-orange-400 transition-colors drop-shadow-sm"
+          className="text-base sm:text-xl md:text-2xl font-black tracking-[0.18em] sm:tracking-[0.25em] text-slate-900 dark:text-white uppercase font-mono select-none hover:text-orange-500 dark:hover:text-orange-400 transition-colors drop-shadow-sm whitespace-nowrap"
         >
           PRAHARI
         </Link>

@@ -3,8 +3,9 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { api } from '../services/api';
 import { mockReports } from '../data/mockReports';
-import { SafetyReport } from '../types/safety';
+import { SafetyReport, DashboardStats } from '../types/safety';
 import { ReportTable } from '../components/reports/ReportTable';
+import { MetricCard } from '../components/common/MetricCard';
 import {
   Search,
   Filter,
@@ -15,6 +16,7 @@ import {
   ChevronRight,
   Sparkles,
   FileSpreadsheet,
+  FileText,
   Layers,
   Flame,
   AlertTriangle,
@@ -30,6 +32,7 @@ export const Reports: React.FC = () => {
   const { addToast, refreshTrigger } = useSafety();
 
   const [reports, setReports] = useState<SafetyReport[]>([]);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState(searchParams.get('search') || '');
   const [filterClass, setFilterClass] = useState(searchParams.get('class') || 'All');
@@ -39,12 +42,16 @@ export const Reports: React.FC = () => {
   useEffect(() => {
     const fetchFiltered = async () => {
       setLoading(true);
-      const data = await api.getReports({
-        search,
-        classification: filterClass,
-        site: selectedSite,
-        rule: selectedRule
-      });
+      const [statsData, data] = await Promise.all([
+        api.getDashboardStats(),
+        api.getReports({
+          search,
+          classification: filterClass,
+          site: selectedSite,
+          rule: selectedRule
+        })
+      ]);
+      setStats(statsData);
       setReports(data);
       setLoading(false);
     };
@@ -137,6 +144,47 @@ export const Reports: React.FC = () => {
         title="Safety Reports" 
         subtitle="Centralized repository of all field observations and near-misses. Monitor investigation status, track corrective actions, and export critical SIF data."
       />
+
+      {/* Top KPI Metric Cards Strip - Identical to Dashboard */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <MetricCard
+          loading={loading}
+          title="SIF Potential"
+          value={stats?.sifPotential ?? 28}
+          trend={stats?.sifTrend ?? '+12.5%'}
+          icon={AlertTriangle}
+          colorScheme="red"
+          subtitle="Precursors with fatal potential"
+          onClick={() => setFilterClass(filterClass === 'SIF-Potential' ? 'All' : 'SIF-Potential')}
+        />
+
+        <MetricCard
+          loading={loading}
+          title="Non-SIF"
+          value={stats?.nonSif ?? 318}
+          trend={stats?.nonSifTrend ?? '-4.3%'}
+          icon={ShieldCheck}
+          colorScheme="green"
+          subtitle="Low-energy safe observations"
+          onClick={() => setFilterClass(filterClass === 'Non-SIF' ? 'All' : 'Non-SIF')}
+        />
+
+        <MetricCard
+          loading={loading}
+          title="Total Reports"
+          value={stats?.totalReports ?? 433}
+          trend={stats?.totalTrend ?? '+15.7%'}
+          icon={FileText}
+          colorScheme="blue"
+          subtitle="Processed by Safety-NLP engine"
+          onClick={() => {
+            setFilterClass('All');
+            setSelectedSite('All Sites');
+            setSelectedRule('All Rules');
+            setSearch('');
+          }}
+        />
+      </div>
 
       {/* Control Effectiveness Widget */}
       <div className="p-5 rounded-2xl bg-slate-50 dark:bg-[#0D1117] border border-slate-200 dark:border-dark-border">

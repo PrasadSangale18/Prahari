@@ -1,12 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import {
   Menu,
   Search,
   Bell,
   User,
   LogOut,
-  Building2,
   AlertTriangle,
   CheckCircle,
   ShieldCheck,
@@ -16,8 +15,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Layers,
-  Settings as SettingsIcon,
-  ExternalLink
+  Settings as SettingsIcon
 } from 'lucide-react';
 import { SidebarToggleButton } from './SidebarToggleButton';
 import { useSafety } from '../../context/SafetyContext';
@@ -110,7 +108,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white/70 dark:bg-[#05080C]/70 backdrop-blur-xl border-b border-slate-200 dark:border-dark-border px-4 lg:px-8 flex items-center justify-between gap-4">
+    <header className="relative sticky top-0 z-30 h-16 bg-white/70 dark:bg-[#05080C]/70 backdrop-blur-xl border-b border-slate-200 dark:border-dark-border px-4 lg:px-8 flex items-center justify-between gap-4">
       {/* Left: Mobile Toggle, Desktop Toggle & Page Title */}
       <div className="flex items-center gap-3 min-w-0">
         {/* Mobile Toggle Button */}
@@ -138,12 +136,22 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
+      {/* Center: Big Capital PRAHARI Brand Title */}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-auto">
+        <Link
+          to="/"
+          className="text-lg sm:text-2xl font-black tracking-[0.2em] sm:tracking-[0.25em] text-slate-900 dark:text-white uppercase font-mono select-none hover:text-orange-500 dark:hover:text-orange-400 transition-colors drop-shadow-sm"
+        >
+          PRAHARI
+        </Link>
+      </div>
+
       {/* Right: Theme Toggle, Notifications, Oil India Badge */}
       <div className="flex items-center gap-3">
         <button
           onClick={toggleDarkMode}
           className="relative p-2 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border text-slate-400 hover:text-orange-400 hover:bg-slate-100 dark:hover:bg-dark-cardHover transition-colors"
-          title="Toggle Theme"
+          aria-label="Toggle Theme"
         >
           {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
         </button>
@@ -191,7 +199,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           setNotifications(prev => prev.filter(n => n.id !== notif.id));
                         }}
                         className="absolute top-2 right-2 p-1 rounded hover:bg-slate-100 dark:hover:bg-[#11161D] text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-colors"
-                        title="Dismiss"
+                        aria-label="Dismiss"
                       >
                         <X className="w-3 h-3" />
                       </button>
@@ -219,13 +227,11 @@ export const Navbar: React.FC<NavbarProps> = ({
           href="https://www.oil-india.com/"
           target="_blank"
           rel="noopener noreferrer"
-          className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:border-amber-400/50 transition-all group cursor-pointer shadow-sm"
-          title="Visit Official Oil India Limited Portal (oil-india.com)"
+          aria-label="Visit Official Oil India Limited Portal"
+          className="hidden sm:flex items-center px-3 py-1.5 rounded-xl bg-slate-50 dark:bg-[#11161D] border border-slate-200 dark:border-dark-border hover:bg-slate-100 dark:hover:bg-slate-800/80 hover:border-amber-400/50 transition-all group cursor-pointer shadow-sm"
         >
-          <Building2 className="w-4 h-4 text-amber-400 shrink-0 group-hover:scale-110 transition-transform" />
-          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-wide group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors flex items-center gap-1.5">
+          <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 tracking-wide group-hover:text-amber-500 dark:group-hover:text-amber-400 transition-colors">
             OIL INDIA LIMITED
-            <ExternalLink className="w-3 h-3 text-slate-400 group-hover:text-amber-400 transition-colors opacity-70 group-hover:opacity-100" />
           </span>
         </a>
 

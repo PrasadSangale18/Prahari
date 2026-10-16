@@ -216,20 +216,13 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
       </div>
 
-      {/* Center: Prahari Shield Emblem + Big Capital PRAHARI Brand Title */}
+      {/* Center: Big Capital PRAHARI Brand Title */}
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-auto">
         <Link
           to="/"
-          className="flex items-center gap-2 group select-none whitespace-nowrap"
+          className="text-base sm:text-xl md:text-2xl font-black tracking-[0.18em] sm:tracking-[0.25em] text-slate-900 dark:text-white uppercase font-mono select-none hover:text-orange-500 dark:hover:text-orange-400 transition-colors drop-shadow-sm whitespace-nowrap"
         >
-          <img 
-            src="/prahari-logo.svg" 
-            alt="Prahari Shield" 
-            className="w-5 h-5 sm:w-6 sm:h-6 object-contain drop-shadow-[0_2px_8px_rgba(249,115,22,0.5)] group-hover:scale-110 transition-transform duration-200" 
-          />
-          <span className="text-base sm:text-xl md:text-2xl font-black tracking-[0.16em] sm:tracking-[0.25em] text-slate-900 dark:text-white uppercase font-mono group-hover:text-orange-500 dark:group-hover:text-orange-400 transition-colors drop-shadow-sm">
-            PRAHARI
-          </span>
+          PRAHARI
         </Link>
       </div>
 

@@ -386,11 +386,16 @@ export const Analyzer: React.FC = () => {
                     onChange={handleImageUpload}
                   />
                   <button 
+                    type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="flex items-center gap-1.5 px-2 py-1 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-700 dark:hover:text-slate-300 text-[10px] font-bold uppercase tracking-wider transition-colors"
+                    className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold uppercase tracking-wider transition-all cursor-pointer ${
+                      imagePreview
+                        ? 'bg-orange-500/15 text-orange-600 dark:text-orange-400 border border-orange-500/40 ring-2 ring-orange-500/20'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+                    }`}
                   >
-                    <ImageIcon className="w-3 h-3" />
-                    Photo Upload
+                    <ImageIcon className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" />
+                    <span>{imagePreview ? 'Photo Attached' : 'Photo Upload'}</span>
                   </button>
                 </div>
               </div>

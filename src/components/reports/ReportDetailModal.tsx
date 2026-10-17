@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Modal } from '../common/Modal';
 import { Badge } from '../common/Badge';
 import { useSafety } from '../../context/SafetyContext';
@@ -15,13 +16,18 @@ import {
   ExternalLink,
   Printer,
   Download,
-  Mic
+  Mic,
+  Link2,
+  Check
 } from 'lucide-react';
 import { api } from '../../services/api';
 import { useSpeechToText } from '../../utils/useSpeechToText';
 
 export const ReportDetailModal: React.FC = () => {
   const { selectedReport, setSelectedReport, addToast, triggerRefresh } = useSafety();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const [copiedLink, setCopiedLink] = useState(false);
 
   if (!selectedReport) return null;
 
@@ -122,6 +128,23 @@ export const ReportDetailModal: React.FC = () => {
     });
   };
 
+  const handleCloseModal = () => {
+    setSelectedReport(null);
+    if (location.pathname.startsWith('/reports/')) {
+      navigate('/reports');
+    }
+  };
+
+  const handleCopyLink = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const reportKey = selectedReport.reportId || selectedReport.id;
+    const permalink = `${window.location.origin}/reports/${reportKey}`;
+    navigator.clipboard.writeText(permalink);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2000);
+    addToast('Permalink Copied', `Direct incident URL copied: /reports/${reportKey}`, 'success');
+  };
+
   const handleAcknowledge = async () => {
     if (selectedReport.status !== 'Closed') {
       if (!actionInput.trim()) {
@@ -142,14 +165,14 @@ export const ReportDetailModal: React.FC = () => {
       `Report ${selectedReport.reportId} marked as Closed by HSE Officer.`,
       'success'
     );
-    setSelectedReport(null);
+    handleCloseModal();
     setActionInput('');
   };
 
   return (
     <Modal
       isOpen={!!selectedReport}
-      onClose={() => setSelectedReport(null)}
+      onClose={handleCloseModal}
       maxWidth="4xl"
       title={
         <div className="flex items-center gap-3">
@@ -165,6 +188,24 @@ export const ReportDetailModal: React.FC = () => {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-mono text-sm text-orange-400 font-semibold">{selectedReport.reportId}</span>
+              <button
+                type="button"
+                onClick={handleCopyLink}
+                title="Copy shareable incident permalink"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium bg-slate-100 hover:bg-slate-200 dark:bg-[#1A202C] dark:hover:bg-[#2D3748] text-slate-600 dark:text-slate-300 transition-colors border border-slate-200 dark:border-slate-700/60"
+              >
+                {copiedLink ? (
+                  <>
+                    <Check className="w-3 h-3 text-emerald-500" />
+                    <span className="text-emerald-500 text-[10px]">Copied</span>
+                  </>
+                ) : (
+                  <>
+                    <Link2 className="w-3 h-3 text-orange-400" />
+                    <span className="text-[10px] hidden sm:inline">Permalink</span>
+                  </>
+                )}
+              </button>
               <span className="text-slate-500">•</span>
               <span className="text-sm text-slate-700 dark:text-slate-300">{selectedReport.site}</span>
             </div>
@@ -399,7 +440,7 @@ export const ReportDetailModal: React.FC = () => {
                 </button>
               ) : (
                 <button
-                  onClick={() => setSelectedReport(null)}
+                  onClick={handleCloseModal}
                   className="px-4 py-2 rounded-lg bg-slate-100 dark:bg-dark-cardHover hover:bg-white dark:bg-dark-cardActive text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-dark-border text-xs font-semibold transition-colors flex items-center gap-2"
                 >
                   Close Window

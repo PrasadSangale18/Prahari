@@ -169,10 +169,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
   // Determine current page title
   const getPageTitle = () => {
+    if (location.pathname.startsWith('/reports')) return 'Safety Reports';
     switch (location.pathname) {
       case '/': return 'Dashboard';
       case '/analyzer': return 'AI Analyzer';
-      case '/reports': return 'Safety Reports';
       case '/analytics': return 'Analytics';
       case '/barrier-failures': return 'SIF Risk';
       case '/shift-radar':
@@ -180,7 +180,7 @@ export const Navbar: React.FC<NavbarProps> = ({
       case '/bulk-upload': return 'CSV Bulk Import';
       case '/rules': return 'IOGP Life-Saving Rules';
       case '/sites': return 'Sites';
-      case '/model': return 'System Architecture';
+      case '/model':
       case '/architecture': return 'System Architecture';
       case '/settings': return 'Settings';
       default: return 'Prahari Console';

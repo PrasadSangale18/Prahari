@@ -1,4 +1,8 @@
 {
+  "redirects": [
+    { "source": "/heat-map", "destination": "/shift-radar", "permanent": true },
+    { "source": "/model", "destination": "/architecture", "permanent": true }
+  ],
   "rewrites": [
     { "source": "/((?!api|assets|demo_safety_reports\\.csv).*)", "destination": "/index.html" }
   ],

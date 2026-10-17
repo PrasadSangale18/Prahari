@@ -40,13 +40,15 @@ export const App: React.FC = () => {
               <Route path="analyzer" element={<Analyzer />} />
               <Route path="bulk-upload" element={<BulkUpload />} />
               <Route path="reports" element={<Reports />} />
+              <Route path="reports/:reportId" element={<Reports />} />
               <Route path="analytics" element={<Analytics />} />
               <Route path="barrier-failures" element={<BarrierFailures />} />
               <Route path="shift-radar" element={<HeatMap />} />
-              <Route path="heat-map" element={<HeatMap />} />
+              <Route path="heat-map" element={<Navigate to="/shift-radar" replace />} />
               <Route path="rules" element={<IOGPRules />} />
               <Route path="sites" element={<Sites />} />
-              <Route path="model" element={<Architecture />} />
+              <Route path="architecture" element={<Architecture />} />
+              <Route path="model" element={<Navigate to="/architecture" replace />} />
               <Route path="settings" element={<Settings />} />
             </Route>
 

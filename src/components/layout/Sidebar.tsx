@@ -216,7 +216,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
               <div className="p-1 space-y-0.5">
                 <button
                   onClick={() => {
-                    navigate('/model');
+                    navigate('/architecture');
                     setShowUserMenu(false);
                     if (window.innerWidth < 1024) onClose();
                   }}

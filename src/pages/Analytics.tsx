@@ -190,7 +190,7 @@ export const Analytics: React.FC = () => {
           icon={ShieldCheck}
           colorScheme="green"
           subtitle="Validated against OIL HSE senior inspector reviews"
-          onClick={() => navigate('/model?tab=ai-model')}
+          onClick={() => navigate('/architecture?tab=ai-model')}
         />
       </div>
 

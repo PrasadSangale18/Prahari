@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { SafetyReport } from '../../types/safety';
 import { Skeleton } from '../common/Skeleton';
 import { Badge } from '../common/Badge';
@@ -37,6 +38,8 @@ export const ReportTable: React.FC<ReportTableProps> = ({
   onComplete
 }) => {
   const { setSelectedReport } = useSafety();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [sortField, setSortField] = useState<SortField>('date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [currentPage, setCurrentPage] = useState(1);
@@ -119,7 +122,12 @@ export const ReportTable: React.FC<ReportTableProps> = ({
           {displayReports.map((report) => (
             <tr
               key={report.id}
-              onClick={() => setSelectedReport(report)}
+              onClick={() => {
+                setSelectedReport(report);
+                if (location.pathname === '/reports' || location.pathname.startsWith('/reports/')) {
+                  navigate(`/reports/${encodeURIComponent(report.reportId || report.id)}`);
+                }
+              }}
               className="hover:bg-slate-100 dark:hover:bg-dark-cardHover/70 cursor-pointer transition-colors group"
             >
               <td className="py-1 px-1.5 font-mono font-medium text-orange-400">

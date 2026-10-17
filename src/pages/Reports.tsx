@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useParams, useNavigate } from 'react-router-dom';
 import { api } from '../services/api';
 import { mockReports } from '../data/mockReports';
 import { SafetyReport } from '../types/safety';
@@ -28,7 +28,9 @@ import { PageHeader } from '../components/common/PageHeader';
 
 export const Reports: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { addToast, refreshTrigger } = useSafety();
+  const { reportId } = useParams<{ reportId?: string }>();
+  const navigate = useNavigate();
+  const { addToast, refreshTrigger, selectedReport, setSelectedReport } = useSafety();
 
   const [reports, setReports] = useState<SafetyReport[]>([]);
   const [loading, setLoading] = useState(true);
@@ -72,6 +74,44 @@ export const Reports: React.FC = () => {
       setSelectedRule(r);
     }
   }, [searchParams]);
+
+  // Handle direct permalink routing (/reports/:reportId)
+  useEffect(() => {
+    if (!reportId) return;
+
+    const findAndSelectReport = async () => {
+      const targetId = reportId.toLowerCase().trim();
+
+      // 1. Check in currently filtered reports
+      let match = reports.find(
+        r => r.reportId?.toLowerCase() === targetId || r.id?.toLowerCase() === targetId
+      );
+
+      // 2. Check in mockReports
+      if (!match) {
+        match = mockReports.find(
+          r => r.reportId?.toLowerCase() === targetId || r.id?.toLowerCase() === targetId
+        );
+      }
+
+      // 3. Fallback: query API if not found and finished initial loading
+      if (!match && !loading) {
+        const allReports = await api.getReports();
+        match = allReports.find(
+          r => r.reportId?.toLowerCase() === targetId || r.id?.toLowerCase() === targetId
+        );
+      }
+
+      if (match) {
+        setSelectedReport(match);
+      } else if (!loading && reports.length > 0) {
+        addToast('Report Not Found', `No incident record found matching ID "${reportId}".`, 'warning');
+        navigate('/reports', { replace: true });
+      }
+    };
+
+    findAndSelectReport();
+  }, [reportId, reports, loading]);
 
   const handleExportCSV = () => {
     if (reports.length === 0) {
